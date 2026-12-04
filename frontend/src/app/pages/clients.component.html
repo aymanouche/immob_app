@@ -1,0 +1,53 @@
+<header class="entete"><div><p class="surtitre">Carnet</p><h1>Clients</h1></div></header>
+<div class="deux-col">
+  <section>
+    <form class="filtres" (ngSubmit)="pageIndex = 0; charger()">
+      <input [(ngModel)]="q" name="q" placeholder="Nom, email, téléphone" />
+      <select [(ngModel)]="type" name="type">
+        <option value="">Tous</option>
+        <option value="ACHETEUR">Acheteurs</option>
+        <option value="VENDEUR">Vendeurs</option>
+      </select>
+      <button type="submit">Chercher</button>
+    </form>
+    @if (erreur()) { <p class="alerte">{{ erreur() }}</p> }
+    @if (page(); as p) {
+      @if (p.contenu.length === 0) { <p class="vide">Aucun client pour cette recherche.</p> }
+      @else {
+        <table>
+          <thead><tr><th>Nom</th><th>Type</th><th>Contact</th><th></th></tr></thead>
+          <tbody>
+            @for (c of p.contenu; track c.id) {
+              <tr>
+                <td>{{ c.prenom }} {{ c.nom }} @if (c.compteId) { <span class="secondaire">· compte</span> }</td>
+                <td>{{ c.type === 'ACHETEUR' ? 'Acheteur' : 'Vendeur' }}</td>
+                <td>{{ c.email }}<br><span class="secondaire">{{ c.telephone || '—' }}</span></td>
+                <td>
+                  @if (!c.compteId) {
+                    <button type="button" class="ghost" (click)="editer(c)">Modifier</button>
+                    <button type="button" class="ghost" (click)="supprimer(c)">Supprimer</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    }
+  </section>
+  <form class="panneau" [formGroup]="form" (ngSubmit)="enregistrer()">
+    <h2>{{ edition ? 'Modifier le dossier' : 'Nouveau dossier' }}</h2>
+    <label>Prénom <input formControlName="prenom" /></label>
+    <label>Nom <input formControlName="nom" /></label>
+    <label>Email <input type="email" formControlName="email" /></label>
+    <label>Téléphone <input formControlName="telephone" /></label>
+    <label>Type
+      <select formControlName="type">
+        <option value="ACHETEUR">Acheteur</option>
+        <option value="VENDEUR">Vendeur</option>
+      </select>
+    </label>
+    <label>Notes <textarea rows="4" formControlName="notes"></textarea></label>
+    <button type="submit">Enregistrer</button>
+  </form>
+</div>

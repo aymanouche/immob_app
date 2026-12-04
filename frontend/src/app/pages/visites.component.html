@@ -1,0 +1,62 @@
+<header class="entete">
+  <div><p class="surtitre">Agenda</p><h1>Visites</h1></div>
+  <select [(ngModel)]="statut" (change)="filtrer()">
+    <option value="">Tous les statuts</option>
+    @for (s of statuts; track s[0]) { <option [value]="s[0]">{{ s[1] }}</option> }
+  </select>
+</header>
+@if (erreur()) { <p class="alerte">{{ erreur() }}</p> }
+@if (page(); as p) {
+  @if (p.contenu.length === 0) {
+    <p class="vide">Aucune visite pour ce filtre.</p>
+  } @else {
+    <table>
+      <thead><tr><th>Quand</th><th>Bien</th><th>Client</th><th>Statut</th><th></th></tr></thead>
+      <tbody>
+        @for (v of p.contenu; track v.id) {
+          <tr>
+            <td>{{ quand(v.dateHeure) }}</td>
+            <td>{{ v.bienReference }}<br><span class="secondaire">{{ v.bienTitre }}</span></td>
+            <td>{{ v.clientNom }}</td>
+            <td><span class="etat" [attr.data-etat]="v.statut">{{ libelle[v.statut] }}</span></td>
+            <td class="actions-cell">
+              @if (auth.aLeRole('ADMIN', 'AGENT') && v.statut === 'DEMANDEE') {
+                <button type="button" (click)="agir('confirmer', v)">Confirmer</button>
+              }
+              @if (auth.aLeRole('ADMIN', 'AGENT') && v.statut === 'CONFIRMEE') {
+                <button type="button" (click)="cible = v.id">Clôturer</button>
+              }
+              @if (v.statut === 'DEMANDEE' || v.statut === 'CONFIRMEE') {
+                <button type="button" class="ghost" (click)="cible = -v.id">Annuler</button>
+              }
+            </td>
+          </tr>
+          @if (cible === v.id) {
+            <tr><td colspan="5">
+              <div class="ligne-form">
+                <textarea rows="2" [(ngModel)]="compteRendu" placeholder="Compte rendu (10 caractères minimum)"></textarea>
+                <button type="button" (click)="agir('realiser', v)">Visite faite</button>
+                <input [(ngModel)]="motif" placeholder="Motif d'absence" />
+                <button type="button" class="ghost" (click)="agir('absence', v)">Client absent</button>
+              </div>
+              @if (v.compteRendu) { <p>{{ v.compteRendu }}</p> }
+            </td></tr>
+          }
+          @if (cible === -v.id) {
+            <tr><td colspan="5">
+              <div class="ligne-form">
+                <input [(ngModel)]="motif" placeholder="Motif d'annulation" />
+                <button type="button" (click)="agir('annuler', v)">Confirmer l'annulation</button>
+              </div>
+            </td></tr>
+          }
+        }
+      </tbody>
+    </table>
+    <div class="pager">
+      <button type="button" (click)="pageIndex = pageIndex - 1; charger()" [disabled]="p.page === 0">Précédent</button>
+      <span>{{ p.page + 1 }} / {{ p.totalPages || 1 }}</span>
+      <button type="button" (click)="pageIndex = pageIndex + 1; charger()" [disabled]="p.page + 1 >= p.totalPages">Suivant</button>
+    </div>
+  }
+}

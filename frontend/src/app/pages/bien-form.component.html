@@ -1,0 +1,35 @@
+<p class="retour"><a routerLink="/biens">Retour au catalogue</a></p>
+<header class="entete"><h1>{{ titre() }}</h1></header>
+<form class="grille-form" [formGroup]="form" (ngSubmit)="envoyer()">
+  <label class="large">Titre <input formControlName="titre" /></label>
+  <label>Type
+    <select formControlName="type">
+      @for (t of types; track t[0]) { <option [value]="t[0]">{{ t[1] }}</option> }
+    </select>
+  </label>
+  <label>Prix (€) <input type="number" formControlName="prix" /></label>
+  <label>Surface (m²) <input type="number" formControlName="surface" /></label>
+  <label>Pièces <input type="number" formControlName="pieces" /></label>
+  <label>Chambres <input type="number" formControlName="chambres" /></label>
+  <label class="large">Adresse <input formControlName="adresse" /></label>
+  <label>Code postal <input formControlName="codePostal" maxlength="5" /></label>
+  <label>Ville <input formControlName="ville" /></label>
+  <label>DPE
+    <select formControlName="dpe">
+      <option value="">Non connu</option>
+      @for (l of ['A','B','C','D','E','F','G']; track l) { <option [value]="l">{{ l }}</option> }
+    </select>
+  </label>
+  <label>Année <input type="number" formControlName="anneeConstruction" /></label>
+  @if (auth.aLeRole('ADMIN')) {
+    <label>Agent responsable
+      <select formControlName="agentId">
+        <option [ngValue]="null">Choisir</option>
+        @for (a of agents(); track a.id) { <option [ngValue]="a.id">{{ a.prenom }} {{ a.nom }}</option> }
+      </select>
+    </label>
+  }
+  <label class="large">Description <textarea rows="6" formControlName="description"></textarea></label>
+  @if (erreur()) { <p class="alerte large">{{ erreur() }}</p> }
+  <div class="large"><button type="submit">Enregistrer</button></div>
+</form>

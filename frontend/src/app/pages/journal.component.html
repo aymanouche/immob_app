@@ -1,0 +1,29 @@
+<header class="entete"><div><p class="surtitre">Trace</p><h1>Journal</h1></div></header>
+<form class="filtres" (ngSubmit)="pageIndex = 0; charger()">
+  <input [(ngModel)]="q" name="q" placeholder="Action, cible, détail" />
+  <button type="submit">Chercher</button>
+</form>
+@if (erreur()) { <p class="alerte">{{ erreur() }}</p> }
+@if (page(); as p) {
+  @if (p.contenu.length === 0) { <p class="vide">Aucune trace pour cette recherche.</p> }
+  @else {
+    <table>
+      <thead><tr><th>Quand</th><th>Qui</th><th>Action</th><th>Détail</th></tr></thead>
+      <tbody>
+        @for (j of p.contenu; track j.id) {
+          <tr>
+            <td>{{ quand(j.creeLe) }}</td>
+            <td>{{ j.auteurNom }}</td>
+            <td>{{ j.action }}</td>
+            <td>{{ j.detail }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <div class="pager">
+      <button type="button" (click)="pageIndex = pageIndex - 1; charger()" [disabled]="p.page === 0">Précédent</button>
+      <span>{{ p.page + 1 }} / {{ p.totalPages || 1 }}</span>
+      <button type="button" (click)="pageIndex = pageIndex + 1; charger()" [disabled]="p.page + 1 >= p.totalPages">Suivant</button>
+    </div>
+  }
+}

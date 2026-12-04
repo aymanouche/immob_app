@@ -1,0 +1,36 @@
+<section class="connexion">
+  <aside class="connexion-cote">
+    <p class="marque">Horizon</p>
+    <p class="enseigne">Agence immobilière · Lyon 2<sup>e</sup></p>
+    <h1>Du mandat au compromis, sans tableur à côté.</h1>
+    <p class="adresse">14 rue de la République<br>69002 Lyon<br>Mardi au samedi, 9h–19h</p>
+  </aside>
+  <div class="connexion-form">
+    <h2>Connexion</h2>
+    <p class="chapeau">Utilisez le compte qui vous a été ouvert. Le rôle décide de ce que vous voyez ensuite.</p>
+    <form [formGroup]="form" (ngSubmit)="envoyer()">
+      <label>
+        Email
+        <input type="email" formControlName="email" autocomplete="username" />
+      </label>
+      <label>
+        Mot de passe
+        <input type="password" formControlName="motDePasse" autocomplete="current-password" />
+      </label>
+      @if (erreur()) {
+        <p class="alerte">{{ erreur() }}</p>
+      }
+      <button type="submit" [disabled]="enCours()">{{ enCours() ? 'Vérification…' : 'Entrer' }}</button>
+    </form>
+    <details>
+      <summary>Comptes de démonstration</summary>
+      <ul>
+        <li>helene.caron@horizon-lyon.fr · Horizon#2026 · administratrice</li>
+        <li>camille.martin@horizon-lyon.fr · Agent#2026 · agente</li>
+        <li>julien.bernard@horizon-lyon.fr · Agent#2026 · agent</li>
+        <li>ines.dupont@horizon-lyon.fr · Client#2026 · acheteuse</li>
+        <li>marc.morel@horizon-lyon.fr · Client#2026 · acheteur</li>
+      </ul>
+    </details>
+  </div>
+</section>

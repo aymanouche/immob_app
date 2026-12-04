@@ -1,0 +1,40 @@
+@if (erreur()) {
+  <p class="alerte">{{ erreur() }}</p>
+}
+@if (data(); as d) {
+  <header class="entete">
+    <div>
+      <p class="surtitre">{{ aujourd() }}</p>
+      <h1>Bonjour {{ d.prenom }}</h1>
+    </div>
+  </header>
+  <section class="chiffres">
+    @for (ind of d.indicateurs; track ind.libelle) {
+      <article>
+        <strong>{{ ind.valeur }}</strong>
+        <span>{{ ind.libelle }}</span>
+      </article>
+    }
+  </section>
+  <section class="panneau graphique">
+    <h2>{{ d.graphique.titre }}</h2>
+    @if (d.graphique.points.length === 0) {
+      <p class="vide">Pas encore assez de mouvement pour tracer quelque chose.</p>
+    } @else {
+      <div class="barres">
+        @for (point of d.graphique.points; track point.label) {
+          <div class="barre">
+            <span class="valeur">{{ point.valeur }}</span>
+            <i [style.height.%]="(point.valeur / max(d.graphique.points)) * 100"></i>
+            <em>{{ point.label }}</em>
+          </div>
+        }
+      </div>
+    }
+  </section>
+  <nav class="raccourcis">
+    @for (r of d.raccourcis; track r.route) {
+      <a [routerLink]="r.route">{{ r.libelle }}</a>
+    }
+  </nav>
+}

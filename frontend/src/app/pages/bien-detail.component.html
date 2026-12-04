@@ -1,0 +1,71 @@
+<p class="retour"><a routerLink="/biens">Catalogue</a></p>
+@if (erreur()) { <p class="alerte">{{ erreur() }}</p> }
+@if (bien(); as b) {
+  <header class="entete">
+    <div>
+      <p class="surtitre">{{ b.reference }} · {{ libelleType[b.type] }}</p>
+      <h1>{{ b.titre }}</h1>
+      <p class="chapeau">{{ b.adresse }}, {{ b.codePostal }} {{ b.ville }}</p>
+    </div>
+    <div class="actions">
+      <span class="etat" [attr.data-etat]="b.statut">{{ libelleStatut[b.statut] }}</span>
+      @if (peutGerer() && b.statut !== 'VENDU' && b.statut !== 'COMPROMIS') {
+        <a class="bouton ghost" [routerLink]="['/biens', b.id, 'modifier']">Modifier</a>
+      }
+      @if (peutGerer() && b.statut === 'BROUILLON') {
+        <button type="button" (click)="publier()">Publier</button>
+        <button type="button" class="ghost" (click)="supprimer()">Supprimer</button>
+      }
+      @if (peutGerer() && (b.statut === 'PUBLIE' || b.statut === 'BROUILLON')) {
+        <button type="button" class="ghost" (click)="retirer()">Retirer</button>
+      }
+    </div>
+  </header>
+  <section class="fiche-detail">
+    <p class="prix">{{ euros(b.prix) }}</p>
+    <ul class="faits">
+      <li>{{ b.surface }} m²</li>
+      <li>{{ b.pieces }} pièces</li>
+      <li>{{ b.chambres }} chambres</li>
+      <li>DPE {{ b.dpe || '—' }}</li>
+      <li>{{ b.anneeConstruction || 'année inconnue' }}</li>
+      <li>Suivi par {{ b.agentNom }}</li>
+    </ul>
+    <p class="texte">{{ b.description }}</p>
+  </section>
+
+  @if (b.statut === 'PUBLIE' || b.statut === 'SOUS_OFFRE') {
+    <section class="panneau">
+      <h2>Demander une visite</h2>
+      <form class="ligne-form" [formGroup]="visiteForm" (ngSubmit)="demanderVisite()">
+        @if (auth.aLeRole('ADMIN', 'AGENT')) {
+          <select formControlName="clientId">
+            <option [ngValue]="null">Client</option>
+            @for (c of clients(); track c.id) { <option [ngValue]="c.id">{{ c.prenom }} {{ c.nom }}</option> }
+          </select>
+        }
+        <input type="datetime-local" formControlName="dateHeure" />
+        <input formControlName="commentaire" placeholder="Précision" />
+        <button type="submit">{{ auth.aLeRole('CLIENT') ? 'Demander' : 'Planifier' }}</button>
+      </form>
+    </section>
+  }
+  @if (b.statut === 'PUBLIE') {
+    <section class="panneau">
+      <h2>Déposer une offre</h2>
+      <p class="chapeau">Le montant doit atteindre au moins la moitié du prix affiché. Une offre reste ouverte 90 jours au plus.</p>
+      <form class="ligne-form" [formGroup]="offreForm" (ngSubmit)="deposerOffre()">
+        @if (auth.aLeRole('ADMIN', 'AGENT')) {
+          <select formControlName="clientId">
+            <option [ngValue]="null">Client</option>
+            @for (c of clients(); track c.id) { <option [ngValue]="c.id">{{ c.prenom }} {{ c.nom }}</option> }
+          </select>
+        }
+        <input type="number" formControlName="montant" placeholder="Montant" />
+        <input type="date" formControlName="dateExpiration" />
+        <input formControlName="message" placeholder="Message" />
+        <button type="submit">Transmettre</button>
+      </form>
+    </section>
+  }
+}

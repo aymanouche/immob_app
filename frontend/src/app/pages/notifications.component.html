@@ -1,0 +1,19 @@
+<header class="entete">
+  <div><p class="surtitre">Interne</p><h1>Messages</h1></div>
+  <button type="button" class="ghost" (click)="tout()">Tout marquer lu</button>
+</header>
+@if (erreur()) { <p class="alerte">{{ erreur() }}</p> }
+@if (page(); as p) {
+  @if (p.contenu.length === 0) { <p class="vide">Rien à signaler pour le moment.</p> }
+  <ul class="messages">
+    @for (n of p.contenu; track n.id) {
+      <li [class.nonlu]="!n.lue">
+        <button type="button" (click)="lire(n)">
+          <strong>{{ n.titre }}</strong>
+          <span>{{ n.message }}</span>
+          <em>{{ quand(n.creeLe) }}</em>
+        </button>
+      </li>
+    }
+  </ul>
+}

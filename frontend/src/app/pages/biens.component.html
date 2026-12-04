@@ -1,0 +1,68 @@
+<header class="entete">
+  <div>
+    <p class="surtitre">Catalogue</p>
+    <h1>Biens</h1>
+  </div>
+  @if (auth.aLeRole('ADMIN', 'AGENT')) {
+    <a class="bouton" routerLink="/biens/nouveau">Nouveau mandat</a>
+  }
+</header>
+
+<form class="filtres" [formGroup]="filtres" (ngSubmit)="chercher()">
+  <input type="search" formControlName="q" placeholder="Référence, titre, rue, ville" />
+  <select formControlName="statut">
+    <option value="">Tous les statuts</option>
+    @for (s of statuts; track s[0]) { <option [value]="s[0]">{{ s[1] }}</option> }
+  </select>
+  <select formControlName="type">
+    <option value="">Tous les types</option>
+    @for (t of types; track t[0]) { <option [value]="t[0]">{{ t[1] }}</option> }
+  </select>
+  <select formControlName="ville">
+    <option value="">Toutes les villes</option>
+    @for (v of villes(); track v) { <option [value]="v">{{ v }}</option> }
+  </select>
+  <input type="number" formControlName="prixMin" placeholder="Prix min" />
+  <input type="number" formControlName="prixMax" placeholder="Prix max" />
+  <input type="number" formControlName="surfaceMin" placeholder="Surface min" />
+  <button type="submit">Filtrer</button>
+</form>
+
+<div class="tris">
+  <button type="button" (click)="changerTri('prix')">Prix {{ tri === 'prix' ? (sens === 'asc' ? '↑' : '↓') : '' }}</button>
+  <button type="button" (click)="changerTri('surface')">Surface</button>
+  <button type="button" (click)="changerTri('ville')">Ville</button>
+  <button type="button" (click)="changerTri('creeLe')">Arrivée</button>
+</div>
+
+@if (erreur()) { <p class="alerte">{{ erreur() }}</p> }
+@if (chargement()) { <p class="attente">Chargement du catalogue…</p> }
+
+@if (page(); as p) {
+  @if (p.contenu.length === 0) {
+    <p class="vide">Aucun bien ne correspond à cette recherche.</p>
+  } @else {
+    <div class="cartes">
+      @for (b of p.contenu; track b.id) {
+        <article class="fiche" [attr.data-type]="b.type">
+          <div class="fiche-haut">
+            <span>{{ libelleType[b.type] }}</span>
+            <strong>{{ euros(b.prix) }}</strong>
+          </div>
+          <p class="ref">{{ b.reference }} · {{ b.codePostal }} {{ b.ville }}</p>
+          <h2>{{ b.titre }}</h2>
+          <p class="meta">{{ b.surface }} m² · {{ b.pieces }} p. · {{ b.chambres }} ch. @if (b.dpe) { · DPE {{ b.dpe }} }</p>
+          <div class="fiche-bas">
+            <span class="etat" [attr.data-etat]="b.statut">{{ libelleStatut[b.statut] }}</span>
+            <a [routerLink]="['/biens', b.id]">Ouvrir le dossier</a>
+          </div>
+        </article>
+      }
+    </div>
+    <div class="pager">
+      <button type="button" (click)="aller(-1)" [disabled]="p.page === 0">Précédent</button>
+      <span>{{ p.page + 1 }} / {{ p.totalPages || 1 }} · {{ p.totalElements }} bien(s)</span>
+      <button type="button" (click)="aller(1)" [disabled]="p.page + 1 >= p.totalPages">Suivant</button>
+    </div>
+  }
+}

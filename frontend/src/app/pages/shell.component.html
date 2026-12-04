@@ -1,0 +1,30 @@
+<div class="coque">
+  <header class="barre">
+    <a class="marque-barre" routerLink="/">Horizon <span>Lyon</span></a>
+    <nav>
+      <a routerLink="/" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Bureau</a>
+      <a routerLink="/biens" routerLinkActive="actif">Biens</a>
+      @if (auth.aLeRole('ADMIN', 'AGENT')) {
+        <a routerLink="/clients" routerLinkActive="actif">Clients</a>
+      }
+      <a routerLink="/visites" routerLinkActive="actif">Visites</a>
+      <a routerLink="/offres" routerLinkActive="actif">Offres</a>
+      <a routerLink="/contrats" routerLinkActive="actif">Compromis</a>
+      @if (auth.aLeRole('ADMIN', 'AGENT')) {
+        <a routerLink="/journal" routerLinkActive="actif">Journal</a>
+      }
+      @if (auth.aLeRole('ADMIN')) {
+        <a routerLink="/utilisateurs" routerLinkActive="actif">Comptes</a>
+      }
+      <a routerLink="/notifications" routerLinkActive="actif">Messages @if (nonLues() > 0) { <em>{{ nonLues() }}</em> }</a>
+    </nav>
+    <div class="qui">
+      <strong>{{ auth.profil()?.prenom }} {{ auth.profil()?.nom }}</strong>
+      <span>{{ roleLibelle[auth.profil()?.role || ''] }}</span>
+      <button type="button" class="lien" (click)="sortir()">Sortir</button>
+    </div>
+  </header>
+  <main>
+    <router-outlet />
+  </main>
+</div>

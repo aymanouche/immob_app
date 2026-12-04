@@ -1,0 +1,60 @@
+<header class="entete">
+  <div><p class="surtitre">Négociation</p><h1>Offres</h1></div>
+  <select [(ngModel)]="statut" (change)="filtrer()">
+    <option value="">Tous les statuts</option>
+    @for (s of statuts; track s[0]) { <option [value]="s[0]">{{ s[1] }}</option> }
+  </select>
+</header>
+@if (erreur()) { <p class="alerte">{{ erreur() }}</p> }
+@if (page(); as p) {
+  @if (p.contenu.length === 0) { <p class="vide">Aucune offre pour ce filtre.</p> }
+  @else {
+    <table>
+      <thead><tr><th>Bien</th><th>Client</th><th>Montant</th><th>Échéance</th><th>Statut</th><th></th></tr></thead>
+      <tbody>
+        @for (o of p.contenu; track o.id) {
+          <tr>
+            <td>{{ o.bienReference }}<br><span class="secondaire">Affiché {{ euros(o.prixAffiche) }}</span></td>
+            <td>{{ o.clientNom }}</td>
+            <td>{{ euros(o.montant) }} @if (o.montantContre) { <br><span class="secondaire">contre {{ euros(o.montantContre) }}</span> }</td>
+            <td>{{ quand(o.dateExpiration) }}</td>
+            <td><span class="etat" [attr.data-etat]="o.statut">{{ libelle[o.statut] }}</span></td>
+            <td class="actions-cell">
+              @if (auth.aLeRole('ADMIN', 'AGENT') && o.statut === 'SOUMISE') {
+                <button type="button" (click)="faire(offres.etudier(o.id))">Étudier</button>
+              }
+              @if (auth.aLeRole('ADMIN', 'AGENT') && (o.statut === 'SOUMISE' || o.statut === 'EN_ETUDE')) {
+                <button type="button" (click)="faire(offres.accepter(o.id))">Accepter</button>
+              }
+              @if (auth.aLeRole('CLIENT') && o.statut === 'CONTRE_PROPOSITION') {
+                <button type="button" (click)="faire(offres.accepterContre(o.id))">Accepter la contre-offre</button>
+              }
+              @if (auth.aLeRole('CLIENT') && (o.statut === 'SOUMISE' || o.statut === 'EN_ETUDE' || o.statut === 'CONTRE_PROPOSITION')) {
+                <button type="button" class="ghost" (click)="faire(offres.retirer(o.id, motif || 'Retirée par le client'))">Retirer</button>
+              }
+            </td>
+          </tr>
+          @if (auth.aLeRole('ADMIN', 'AGENT') && (o.statut === 'SOUMISE' || o.statut === 'EN_ETUDE' || o.statut === 'CONTRE_PROPOSITION')) {
+            <tr>
+              <td colspan="6">
+                <div class="ligne-form">
+                  <input type="number" [(ngModel)]="montant" placeholder="Contre-proposition" />
+                  <button type="button" class="ghost" (click)="faire(offres.contre(o.id, montant))">Proposer</button>
+                  <input [(ngModel)]="motif" placeholder="Motif de refus" />
+                  <button type="button" class="ghost" (click)="faire(offres.refuser(o.id, motif))">Refuser</button>
+                </div>
+                @if (o.message) { <p class="secondaire">{{ o.message }}</p> }
+                @if (o.motif) { <p class="secondaire">{{ o.motif }}</p> }
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+    <div class="pager">
+      <button type="button" (click)="pageIndex = pageIndex - 1; charger()" [disabled]="p.page === 0">Précédent</button>
+      <span>{{ p.page + 1 }} / {{ p.totalPages || 1 }}</span>
+      <button type="button" (click)="pageIndex = pageIndex + 1; charger()" [disabled]="p.page + 1 >= p.totalPages">Suivant</button>
+    </div>
+  }
+}
