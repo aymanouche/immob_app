@@ -1,6 +1,6 @@
 export const TYPE_BIEN: Record<string, string> = {
   APPARTEMENT: 'Appartement',
-  MAISON: 'Maison',
+  MAISON: 'Maison / Villa',
   STUDIO: 'Studio',
   LOFT: 'Loft',
   LOCAL: 'Local',
@@ -45,11 +45,35 @@ export const ROLE: Record<string, string> = {
   CLIENT: 'Client'
 };
 
+export const QUARTIERS: Record<string, string[]> = {
+  'Fès': ['Agdal', 'Narjiss', 'Route Immouzer', 'Saïss', 'Hay Riad', 'Médina'],
+  'Casablanca': ['Maârif', 'Racine', 'Californie', 'Bouskoura', 'Anfa'],
+  'Rabat': ['Agdal', 'Hay Riad', 'Souissi', 'Hassan'],
+  'Marrakech': ['Guéliz', 'Hivernage', 'Targa', 'Palmeraie'],
+  'Tanger': ['Malabata', 'Iberia', 'Centre-ville'],
+  'Meknès': ['Hamria', 'Marjane', 'Toulal']
+};
+
+export function initiales(nom: string | null | undefined): string {
+  return (nom ?? '?')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((m) => m[0].toUpperCase())
+    .join('');
+}
+
+export function versChampDate(date: Date, avecHeure: boolean): string {
+  const deux = (n: number) => String(n).padStart(2, '0');
+  const jour = `${date.getFullYear()}-${deux(date.getMonth() + 1)}-${deux(date.getDate())}`;
+  return avecHeure ? `${jour}T${deux(date.getHours())}:${deux(date.getMinutes())}` : jour;
+}
+
 export function euros(valeur: number | null | undefined): string {
   if (valeur === null || valeur === undefined) {
     return '—';
   }
-  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(valeur);
+  return `${new Intl.NumberFormat('fr-MA', { maximumFractionDigits: 0 }).format(valeur)} DH`;
 }
 
 export function quand(iso: string | null | undefined): string {

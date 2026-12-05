@@ -1,53 +1,104 @@
-<header class="entete"><div><p class="surtitre">Carnet</p><h1>Clients</h1></div></header>
-<div class="deux-col">
-  <section>
-    <form class="filtres" (ngSubmit)="pageIndex = 0; charger()">
-      <input [(ngModel)]="q" name="q" placeholder="Nom, email, téléphone" />
-      <select [(ngModel)]="type" name="type">
-        <option value="">Tous</option>
-        <option value="ACHETEUR">Acheteurs</option>
-        <option value="VENDEUR">Vendeurs</option>
-      </select>
-      <button type="submit">Chercher</button>
-    </form>
-    @if (erreur()) { <p class="alerte">{{ erreur() }}</p> }
-    @if (page(); as p) {
-      @if (p.contenu.length === 0) { <p class="vide">Aucun client pour cette recherche.</p> }
-      @else {
-        <table>
-          <thead><tr><th>Nom</th><th>Type</th><th>Contact</th><th></th></tr></thead>
-          <tbody>
-            @for (c of p.contenu; track c.id) {
-              <tr>
-                <td>{{ c.prenom }} {{ c.nom }} @if (c.compteId) { <span class="secondaire">· compte</span> }</td>
-                <td>{{ c.type === 'ACHETEUR' ? 'Acheteur' : 'Vendeur' }}</td>
-                <td>{{ c.email }}<br><span class="secondaire">{{ c.telephone || '—' }}</span></td>
-                <td>
-                  @if (!c.compteId) {
-                    <button type="button" class="ghost" (click)="editer(c)">Modifier</button>
-                    <button type="button" class="ghost" (click)="supprimer(c)">Supprimer</button>
-                  }
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      }
-    }
-  </section>
-  <form class="panneau" [formGroup]="form" (ngSubmit)="enregistrer()">
-    <h2>{{ edition ? 'Modifier le dossier' : 'Nouveau dossier' }}</h2>
-    <label>Prénom <input formControlName="prenom" /></label>
-    <label>Nom <input formControlName="nom" /></label>
-    <label>Email <input type="email" formControlName="email" /></label>
-    <label>Téléphone <input formControlName="telephone" /></label>
-    <label>Type
+<div class="titre-page">
+  <div>
+    <h1>Clients</h1>
+    <p>Acheteurs et vendeurs suivis par l’agence.</p>
+  </div>
+  <div class="actions"><button type="button" class="btn" (click)="nouveau()"><app-icone nom="plus" /> Nouveau client</button></div>
+</div>
+
+@if (erreur()) { <div class="alerte">{{ erreur() }}</div> }
+
+@if (formulaireOuvert()) {
+  <form class="carte formulaire" [formGroup]="form" (ngSubmit)="enregistrer()">
+    <div class="carte-entete"><h2>{{ edition ? 'Modifier le dossier' : 'Nouveau dossier client' }}</h2></div>
+    <div class="duo">
+      <label>Prénom *<input formControlName="prenom" /></label>
+      <label>Nom *<input formControlName="nom" /></label>
+    </div>
+    <div class="duo">
+      <label>E-mail *
+        <input type="email" formControlName="email" placeholder="prenom.nom@mail.ma" />
+        @if (form.controls.email.touched && form.controls.email.invalid) { <span class="erreur">Saisissez une adresse e-mail valide.</span> }
+      </label>
+      <label>Téléphone<input formControlName="telephone" placeholder="06 61 23 45 67" /></label>
+    </div>
+    <label>Profil
       <select formControlName="type">
         <option value="ACHETEUR">Acheteur</option>
         <option value="VENDEUR">Vendeur</option>
       </select>
     </label>
-    <label>Notes <textarea rows="4" formControlName="notes"></textarea></label>
-    <button type="submit">Enregistrer</button>
+    <label>Notes<textarea rows="3" formControlName="notes" placeholder="Budget, quartiers souhaités, contraintes…"></textarea></label>
+    <div class="actions">
+      <button type="button" class="btn clair" (click)="fermer()">Annuler</button>
+      <button type="submit" class="btn">Enregistrer</button>
+    </div>
   </form>
-</div>
+}
+
+<form class="carte filtres" (ngSubmit)="filtrer()">
+  <label class="large">Recherche
+    <input name="q" type="search" [(ngModel)]="q" placeholder="Nom, e-mail…" />
+  </label>
+  <label>Profil
+    <select name="type" [ngModel]="type" (ngModelChange)="type = $event; filtrer()">
+      <option value="">Tous</option>
+      <option value="ACHETEUR">Acheteurs</option>
+      <option value="VENDEUR">Vendeurs</option>
+    </select>
+  </label>
+  <div class="actions"><button type="submit" class="btn"><app-icone nom="recherche" /> Rechercher</button></div>
+</form>
+
+@if (page(); as p) {
+  @if (p.contenu.length === 0) {
+    <div class="carte vide"><strong>Aucun client ne correspond à cette recherche.</strong>Modifiez la recherche ou ajoutez un dossier.</div>
+  } @else {
+    <section class="personnes">
+      @for (c of p.contenu; track c.id) {
+        <article class="carte personne">
+          <div class="personne-tete">
+            <span class="avatar grand">{{ initiales(c.prenom + ' ' + c.nom) }}</span>
+            <div>
+              <h3>{{ c.prenom }} {{ c.nom }}</h3>
+              <span class="badge" [attr.data-etat]="c.type === 'ACHETEUR' ? 'CONFIRMEE' : 'EN_ETUDE'">{{ c.type === 'ACHETEUR' ? 'Acheteur' : 'Vendeur' }}</span>
+            </div>
+          </div>
+          <div class="coordonnees">
+            <span><app-icone nom="mail" /> {{ c.email }}</span>
+            <span><app-icone nom="tel" /> {{ c.telephone || 'Téléphone non renseigné' }}</span>
+            <span><app-icone nom="agent" /> Agent référent : {{ c.agentNom || 'non attribué' }}</span>
+          </div>
+          @if (c.notes) { <p class="note">{{ c.notes }}</p> }
+          <div class="chiffres">
+            <div><strong>{{ visitesDe(c).length }}</strong><span>Visites</span></div>
+            <div><strong>{{ offresDe(c).length }}</strong><span>Offres</span></div>
+            <div><strong>{{ c.compteId ? 'Oui' : 'Non' }}</strong><span>Compte</span></div>
+          </div>
+          @if (ouvert() === c.id) {
+            <div class="panneau-histo">
+              <h4>Visites</h4>
+              @for (v of visitesDe(c); track v.id) {
+                <div>{{ quand(v.dateHeure) }} · {{ v.bienTitre }} <span class="badge" [attr.data-etat]="v.statut">{{ statutVisite[v.statut] }}</span></div>
+              } @empty { <span class="aide">Aucune visite.</span> }
+              <h4>Offres</h4>
+              @for (o of offresDe(c); track o.id) {
+                <div>{{ euros(o.montant) }} · {{ o.bienTitre }} <span class="badge" [attr.data-etat]="o.statut">{{ statutOffre[o.statut] }}</span></div>
+              } @empty { <span class="aide">Aucune offre.</span> }
+            </div>
+          }
+          <div class="actions">
+            <button type="button" class="btn clair petit" (click)="basculer(c)">{{ ouvert() === c.id ? 'Masquer' : 'Historique' }}</button>
+            <button type="button" class="btn clair petit" (click)="editer(c)"><app-icone nom="crayon" /> Modifier</button>
+            <button type="button" class="btn danger petit" (click)="supprimer(c)" aria-label="Supprimer"><app-icone nom="corbeille" /></button>
+          </div>
+        </article>
+      }
+    </section>
+    <div class="pager">
+      <button type="button" (click)="pageIndex = pageIndex - 1; charger()" [disabled]="p.page === 0">Précédent</button>
+      <span>{{ p.page + 1 }} / {{ p.totalPages || 1 }} · {{ p.totalElements }} client(s)</span>
+      <button type="button" (click)="pageIndex = pageIndex + 1; charger()" [disabled]="p.page + 1 >= p.totalPages">Suivant</button>
+    </div>
+  }
+}

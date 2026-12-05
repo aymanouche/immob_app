@@ -13,6 +13,8 @@ import { ContratsComponent } from './pages/contrats.component';
 import { UtilisateursComponent } from './pages/utilisateurs.component';
 import { NotificationsComponent } from './pages/notifications.component';
 import { JournalComponent } from './pages/journal.component';
+import { AgentsComponent } from './pages/agents.component';
+import { ProfilComponent } from './pages/profil.component';
 
 export const routes: Routes = [
   { path: 'connexion', component: LoginComponent, canActivate: [inviteGuard] },
@@ -27,6 +29,8 @@ export const routes: Routes = [
       { path: 'biens/:id', component: BienDetailComponent },
       { path: 'biens', component: BiensComponent },
       { path: 'clients', component: ClientsComponent, canActivate: [roleGuard], data: { roles: ['ADMIN', 'AGENT'] } },
+      { path: 'agents', component: AgentsComponent, canActivate: [roleGuard], data: { roles: ['ADMIN'] } },
+      { path: 'profil', component: ProfilComponent },
       { path: 'visites', component: VisitesComponent },
       { path: 'offres', component: OffresComponent },
       { path: 'contrats', component: ContratsComponent },

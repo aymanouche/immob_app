@@ -1,40 +1,170 @@
-@if (erreur()) {
-  <p class="alerte">{{ erreur() }}</p>
-}
-@if (data(); as d) {
-  <header class="entete">
-    <div>
-      <p class="surtitre">{{ aujourd() }}</p>
-      <h1>Bonjour {{ d.prenom }}</h1>
-    </div>
-  </header>
-  <section class="chiffres">
-    @for (ind of d.indicateurs; track ind.libelle) {
-      <article>
-        <strong>{{ ind.valeur }}</strong>
-        <span>{{ ind.libelle }}</span>
-      </article>
-    }
-  </section>
-  <section class="panneau graphique">
-    <h2>{{ d.graphique.titre }}</h2>
-    @if (d.graphique.points.length === 0) {
-      <p class="vide">Pas encore assez de mouvement pour tracer quelque chose.</p>
+<div class="titre-page">
+  <div>
+    <h1>Bonjour {{ vue()?.prenom || auth.profil()?.prenom }}</h1>
+    <p>
+      @if (gestion) { Voici l’état de l’agence aujourd’hui. } @else { Retrouvez vos recherches, vos visites et vos offres. }
+    </p>
+  </div>
+  <div class="actions">
+    @if (gestion) {
+      <a class="btn" routerLink="/biens/nouveau"><app-icone nom="plus" /> Nouveau bien</a>
     } @else {
-      <div class="barres">
-        @for (point of d.graphique.points; track point.label) {
-          <div class="barre">
-            <span class="valeur">{{ point.valeur }}</span>
-            <i [style.height.%]="(point.valeur / max(d.graphique.points)) * 100"></i>
-            <em>{{ point.label }}</em>
-          </div>
-        }
+      <a class="btn" routerLink="/biens"><app-icone nom="recherche" /> Parcourir les annonces</a>
+    }
+  </div>
+</div>
+
+@if (erreur(); as e) {
+  <div class="alerte">{{ e }}</div>
+}
+@if (chargement()) {
+  <p class="chargement">Chargement du tableau de bord…</p>
+}
+
+@if (chiffres(); as c) {
+  @if (gestion) {
+    <section class="grille stats" aria-label="Indicateurs">
+      <article class="carte stat vedette">
+        <span class="puce"><app-icone nom="argent" /></span>
+        <div><strong>{{ euros(c.chiffreAffaires) }}</strong><span>Chiffre d’affaires (ventes signées)</span></div>
+      </article>
+      <article class="carte stat">
+        <span class="puce nuit"><app-icone nom="maison" /></span>
+        <div><strong>{{ c.total }}</strong><span>Biens au total</span></div>
+      </article>
+      <article class="carte stat">
+        <span class="puce"><app-icone nom="check" /></span>
+        <div><strong>{{ c.disponibles }}</strong><span>Biens disponibles</span></div>
+      </article>
+      <article class="carte stat">
+        <span class="puce ambre"><app-icone nom="offre" /></span>
+        <div><strong>{{ c.sousOffre }}</strong><span>Biens sous offre</span></div>
+      </article>
+      <article class="carte stat">
+        <span class="puce nuit"><app-icone nom="tendance" /></span>
+        <div><strong>{{ c.vendus }}</strong><span>Biens vendus</span></div>
+      </article>
+      <article class="carte stat">
+        <span class="puce bleu"><app-icone nom="clients" /></span>
+        <div><strong>{{ c.clients ?? '—' }}</strong><span>Clients suivis</span></div>
+      </article>
+      <article class="carte stat">
+        <span class="puce bleu"><app-icone nom="agent" /></span>
+        <div>
+          <strong>{{ c.agents ?? '—' }}</strong>
+          <span>@if (c.agents === null) { Agents (visible par l’administrateur) } @else { Agents actifs }</span>
+        </div>
+      </article>
+      @for (i of vue()?.indicateurs?.slice(0, 1) ?? []; track i.libelle) {
+        <article class="carte stat">
+          <span class="puce ambre"><app-icone nom="calendrier" /></span>
+          <div><strong>{{ i.valeur }}</strong><span>{{ i.libelle }}</span></div>
+        </article>
+      }
+    </section>
+
+    <section class="grille c2">
+      <article class="carte">
+        <div class="carte-entete"><div><h2>Ventes signées</h2><small>Nombre de ventes par mois</small></div></div>
+        <app-graphique [donnees]="c.ventes" type="barres" titre="Ventes signées par mois" [format]="entier" />
+      </article>
+      <article class="carte">
+        <div class="carte-entete"><div><h2>Revenus</h2><small>Montant des ventes signées, en DH</small></div></div>
+        <app-graphique [donnees]="c.revenus" type="courbe" titre="Montant des ventes par mois" [format]="enMillions" />
+      </article>
+    </section>
+  } @else {
+    <section class="grille stats" aria-label="Vos indicateurs">
+      @for (i of vue()?.indicateurs ?? []; track i.libelle; let n = $index) {
+        <article class="carte stat" [class.vedette]="n === 0">
+          <span class="puce" [class.nuit]="n === 1"><app-icone [nom]="iconeIndicateur(n)" /></span>
+          <div><strong>{{ i.valeur }}</strong><span>{{ i.libelle }}</span></div>
+        </article>
+      }
+    </section>
+    @if (vue()?.graphique; as g) {
+      <section class="carte">
+        <div class="carte-entete"><div><h2>{{ g.titre }}</h2></div></div>
+        <app-graphique [donnees]="g.points" type="barres" [titre]="g.titre" [format]="entier" />
+      </section>
+    }
+  }
+
+  <section class="grille principale">
+    <article class="carte">
+      <div class="carte-entete">
+        <h2>Dernières annonces</h2>
+        <a class="lien" routerLink="/biens">Voir tout</a>
       </div>
+      @for (b of c.recents; track b.id) {
+        <a class="mini-annonce" [routerLink]="['/biens', b.id]">
+          <img [src]="visuel(b.reference, b.type)" [alt]="b.titre" loading="lazy" (error)="secours($event, b.type)" />
+          <div>
+            <strong>{{ b.titre }}</strong>
+            <small>{{ typeLibelle[b.type] }} · {{ b.ville }} · {{ b.surface }} m²</small>
+          </div>
+          <b>{{ euros(b.prix) }}</b>
+        </a>
+      } @empty {
+        <p class="vide">Aucune annonce pour le moment.</p>
+      }
+    </article>
+
+    <article class="carte">
+      <div class="carte-entete">
+        <h2>{{ gestion ? 'Activités récentes' : 'Mes messages' }}</h2>
+        <a class="lien" [routerLink]="gestion ? '/journal' : '/notifications'">Tout voir</a>
+      </div>
+      <ul class="fil">
+        @if (gestion) {
+          @for (a of c.activites; track a.id) {
+            <li>
+              <span class="puce-ronde"><app-icone nom="journal" /></span>
+              <div><strong>{{ a.detail }}</strong><small>{{ a.auteurNom }}</small></div>
+              <time>{{ quand(a.creeLe) }}</time>
+            </li>
+          } @empty {
+            <li><span></span><small>Aucune activité enregistrée.</small></li>
+          }
+        } @else {
+          @for (m of messages(); track m.id) {
+            <li>
+              <span class="puce-ronde bleu"><app-icone nom="cloche" /></span>
+              <div><strong>{{ m.titre }}</strong><small>{{ m.message }}</small></div>
+              <time>{{ quand(m.creeLe) }}</time>
+            </li>
+          } @empty {
+            <li><span></span><small>Aucun message.</small></li>
+          }
+        }
+      </ul>
+    </article>
+  </section>
+
+  <section class="carte">
+    <div class="carte-entete">
+      <h2>Dernières visites</h2>
+      <a class="lien" routerLink="/visites">Ouvrir le calendrier</a>
+    </div>
+    @for (v of c.visites; track v.id) {
+      <div class="rdv">
+        <div class="rdv-date"><strong>{{ jour(v.dateHeure) }}</strong><span>{{ moisCourt(v.dateHeure) }}</span></div>
+        <div>
+          <h3>{{ v.bienTitre }}</h3>
+          <p>{{ v.clientNom }} · avec {{ v.agentNom }} · {{ quand(v.dateHeure) }}</p>
+        </div>
+        <span class="badge" [attr.data-etat]="v.statut">{{ statutVisite[v.statut] }}</span>
+      </div>
+    } @empty {
+      <p class="vide">Aucune visite planifiée.</p>
     }
   </section>
-  <nav class="raccourcis">
-    @for (r of d.raccourcis; track r.route) {
-      <a [routerLink]="r.route">{{ r.libelle }}</a>
-    }
-  </nav>
+
+  @if ((vue()?.raccourcis?.length ?? 0) > 0) {
+    <section class="actions" aria-label="Raccourcis">
+      @for (r of vue()?.raccourcis ?? []; track r.route) {
+        <a class="btn clair" [routerLink]="r.route"><app-icone [nom]="iconeRaccourci(r.route)" /> {{ r.libelle }}</a>
+      }
+    </section>
+  }
 }

@@ -1,49 +1,62 @@
-<header class="entete">
-  <div><p class="surtitre">Actes</p><h1>Compromis</h1></div>
-  <select [(ngModel)]="statut" (change)="pageIndex = 0; charger()">
-    <option value="">Tous</option>
-    @for (s of statuts; track s[0]) { <option [value]="s[0]">{{ s[1] }}</option> }
-  </select>
-</header>
-@if (erreur()) { <p class="alerte">{{ erreur() }}</p> }
+<div class="titre-page">
+  <div><h1>Contrats</h1><p>Compromis de vente, de la préparation à la signature.</p></div>
+  <div class="actions">
+    <label style="display:flex;align-items:center;gap:.6rem;grid-auto-flow:column">Statut
+      <select [ngModel]="statut" (ngModelChange)="statut = $event; pageIndex = 0; charger()" style="width:auto">
+        <option value="">Tous les statuts</option>
+        @for (s of statuts; track s[0]) { <option [value]="s[0]">{{ s[1] }}</option> }
+      </select>
+    </label>
+  </div>
+</div>
+
+@if (erreur()) { <div class="alerte">{{ erreur() }}</div> }
+
 @if (page(); as p) {
-  @if (p.contenu.length === 0) { <p class="vide">Aucun compromis.</p> }
-  @else {
-    <table>
-      <thead><tr><th>Référence</th><th>Bien</th><th>Client</th><th>Prix</th><th>Statut</th><th></th></tr></thead>
-      <tbody>
-        @for (c of p.contenu; track c.id) {
-          <tr>
-            <td>{{ c.reference }}</td>
-            <td>{{ c.bienReference }}<br><span class="secondaire">{{ c.bienTitre }}</span></td>
-            <td>{{ c.clientNom }}</td>
-            <td>{{ euros(c.prixFinal) }}</td>
-            <td><span class="etat" [attr.data-etat]="c.statut">{{ libelle[c.statut] }}</span></td>
-            <td class="actions-cell">
+  @if (p.contenu.length === 0) {
+    <div class="carte vide"><strong>Aucun contrat.</strong>Un contrat est créé automatiquement quand une offre est acceptée.</div>
+  } @else {
+    <section class="cartes-liste">
+      @for (c of p.contenu; track c.id) {
+        <article class="carte">
+          <div class="ligne-carte">
+            <div>
+              <p class="petit-label" style="font-size:.72rem;font-weight:700;color:var(--discret);letter-spacing:.06em">{{ c.reference }}</p>
+              <h3>{{ c.bienTitre }}</h3>
+              <p class="sous">{{ c.bienReference }} · Acquéreur : {{ c.clientNom }} · Agent : {{ c.agentNom }}</p>
+              <p style="margin-top:.5rem"><span class="badge" [attr.data-etat]="c.statut">{{ libelle[c.statut] }}</span></p>
+            </div>
+            <div class="grille c2" style="gap:.8rem">
+              <div class="montants"><span class="petit-label">Prix final</span><strong>{{ euros(c.prixFinal) }}</strong></div>
+              <div class="montants"><span class="petit-label">Date de signature</span><strong>{{ c.dateSignature ? quand(c.dateSignature) : 'À planifier' }}</strong></div>
+            </div>
+            <div class="actions" style="justify-content:flex-end">
               @if (auth.aLeRole('ADMIN', 'AGENT') && c.statut === 'BROUILLON') {
-                <button type="button" (click)="faire(contrats.signature(c.id))">Envoyer en signature</button>
+                <button type="button" class="btn petit" (click)="faire(contrats.signature(c.id))">Envoyer en signature</button>
               }
               @if (auth.aLeRole('ADMIN', 'AGENT') && c.statut === 'EN_SIGNATURE') {
-                <button type="button" (click)="faire(contrats.signer(c.id))">Marquer signé</button>
+                <button type="button" class="btn sauge petit" (click)="faire(contrats.signer(c.id))"><app-icone nom="check" /> Marquer signé</button>
               }
               @if (auth.aLeRole('ADMIN', 'AGENT') && (c.statut === 'BROUILLON' || c.statut === 'EN_SIGNATURE')) {
-                <button type="button" class="ghost" (click)="faire(contrats.annuler(c.id, motif || 'Annulé par l’agence'))">Annuler</button>
+                <button type="button" class="btn clair petit" (click)="annulation = annulation === c.id ? null : c.id">Annuler</button>
               }
-            </td>
-          </tr>
-          @if (c.conditions) {
-            <tr><td colspan="6" class="secondaire">{{ c.conditions }} @if (c.dateSignature) { · signé le {{ quand(c.dateSignature) }} } @if (c.motif) { · {{ c.motif }} }</td></tr>
+            </div>
+          </div>
+          @if (c.conditions) { <p class="note" style="margin-top:.9rem"><strong>Conditions :</strong> {{ c.conditions }}</p> }
+          @if (c.motif) { <p class="note" style="margin-top:.6rem"><strong>Motif d’annulation :</strong> {{ c.motif }}</p> }
+          @if (annulation === c.id) {
+            <div class="saisie-ligne" style="margin-top:1rem">
+              <input [(ngModel)]="motif" placeholder="Motif de l’annulation" />
+              <button type="button" class="btn danger petit" (click)="faire(contrats.annuler(c.id, motif || 'Annulé par l’agence'))">Confirmer l’annulation</button>
+            </div>
           }
-        }
-      </tbody>
-    </table>
+        </article>
+      }
+    </section>
     <div class="pager">
       <button type="button" (click)="pageIndex = pageIndex - 1; charger()" [disabled]="p.page === 0">Précédent</button>
       <span>{{ p.page + 1 }} / {{ p.totalPages || 1 }}</span>
       <button type="button" (click)="pageIndex = pageIndex + 1; charger()" [disabled]="p.page + 1 >= p.totalPages">Suivant</button>
     </div>
-    @if (auth.aLeRole('ADMIN', 'AGENT')) {
-      <label class="motif-global">Motif d'annulation <input [(ngModel)]="motif" /></label>
-    }
   }
 }

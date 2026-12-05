@@ -1,68 +1,107 @@
-<header class="entete">
+<div class="titre-page">
   <div>
-    <p class="surtitre">Catalogue</p>
-    <h1>Biens</h1>
+    <h1>Biens immobiliers</h1>
+    <p>Appartements, villas, studios, locaux et terrains au Maroc.</p>
   </div>
   @if (auth.aLeRole('ADMIN', 'AGENT')) {
-    <a class="bouton" routerLink="/biens/nouveau">Nouveau mandat</a>
+    <div class="actions"><a class="btn" routerLink="/biens/nouveau"><app-icone nom="plus" /> Nouveau bien</a></div>
   }
-</header>
-
-<form class="filtres" [formGroup]="filtres" (ngSubmit)="chercher()">
-  <input type="search" formControlName="q" placeholder="Référence, titre, rue, ville" />
-  <select formControlName="statut">
-    <option value="">Tous les statuts</option>
-    @for (s of statuts; track s[0]) { <option [value]="s[0]">{{ s[1] }}</option> }
-  </select>
-  <select formControlName="type">
-    <option value="">Tous les types</option>
-    @for (t of types; track t[0]) { <option [value]="t[0]">{{ t[1] }}</option> }
-  </select>
-  <select formControlName="ville">
-    <option value="">Toutes les villes</option>
-    @for (v of villes(); track v) { <option [value]="v">{{ v }}</option> }
-  </select>
-  <input type="number" formControlName="prixMin" placeholder="Prix min" />
-  <input type="number" formControlName="prixMax" placeholder="Prix max" />
-  <input type="number" formControlName="surfaceMin" placeholder="Surface min" />
-  <button type="submit">Filtrer</button>
-</form>
-
-<div class="tris">
-  <button type="button" (click)="changerTri('prix')">Prix {{ tri === 'prix' ? (sens === 'asc' ? '↑' : '↓') : '' }}</button>
-  <button type="button" (click)="changerTri('surface')">Surface</button>
-  <button type="button" (click)="changerTri('ville')">Ville</button>
-  <button type="button" (click)="changerTri('creeLe')">Arrivée</button>
 </div>
 
-@if (erreur()) { <p class="alerte">{{ erreur() }}</p> }
-@if (chargement()) { <p class="attente">Chargement du catalogue…</p> }
+<form class="carte filtres" [formGroup]="filtres" (ngSubmit)="chercher()">
+  <label class="large">Mot-clé
+    <input type="search" formControlName="q" placeholder="Référence, titre, rue…" />
+  </label>
+  <label>Ville
+    <select formControlName="ville" (change)="filtres.controls.quartier.setValue('')">
+      <option value="">Toutes les villes</option>
+      @for (v of villes(); track v) { <option [value]="v">{{ v }}</option> }
+    </select>
+  </label>
+  <label>Quartier
+    <select formControlName="quartier">
+      <option value="">Tous les quartiers</option>
+      @for (q of quartiers(); track q) { <option [value]="q">{{ q }}</option> }
+    </select>
+  </label>
+  <label>Type de bien
+    <select formControlName="type">
+      <option value="">Tous les types</option>
+      @for (t of types; track t[0]) { <option [value]="t[0]">{{ t[1] }}</option> }
+    </select>
+  </label>
+  <label>Statut
+    <select formControlName="statut">
+      <option value="">Tous les statuts</option>
+      @for (s of statuts; track s[0]) { <option [value]="s[0]">{{ s[1] }}</option> }
+    </select>
+  </label>
+  <label>Prix min. (DH)<input type="number" min="0" step="50000" formControlName="prixMin" /></label>
+  <label>Prix max. (DH)<input type="number" min="0" step="50000" formControlName="prixMax" /></label>
+  <label>Surface min. (m²)<input type="number" min="0" formControlName="surfaceMin" /></label>
+  <div class="actions">
+    <button class="btn" type="submit"><app-icone nom="recherche" /> Filtrer</button>
+    <button class="btn clair" type="button" (click)="reinitialiser()">Réinitialiser</button>
+  </div>
+</form>
+
+@if (erreur()) { <div class="alerte">{{ erreur() }}</div> }
 
 @if (page(); as p) {
+  <div class="carte-entete" style="margin:0">
+    <p><strong>{{ p.totalElements }}</strong> bien(s) trouvé(s)</p>
+    <label style="display:flex;align-items:center;gap:.6rem;grid-auto-flow:column">Trier par
+      <select (change)="ordre = $any($event.target).value; chercher()" style="width:auto">
+        @for (t of tris; track t.valeur) { <option [value]="t.valeur" [selected]="t.valeur === ordre">{{ t.libelle }}</option> }
+      </select>
+    </label>
+  </div>
+
   @if (p.contenu.length === 0) {
-    <p class="vide">Aucun bien ne correspond à cette recherche.</p>
+    <div class="carte vide">
+      <strong>Aucun bien ne correspond à cette recherche.</strong>
+      Élargissez les critères ou réinitialisez les filtres.
+    </div>
   } @else {
-    <div class="cartes">
+    <section class="annonces">
       @for (b of p.contenu; track b.id) {
-        <article class="fiche" [attr.data-type]="b.type">
-          <div class="fiche-haut">
-            <span>{{ libelleType[b.type] }}</span>
-            <strong>{{ euros(b.prix) }}</strong>
-          </div>
-          <p class="ref">{{ b.reference }} · {{ b.codePostal }} {{ b.ville }}</p>
-          <h2>{{ b.titre }}</h2>
-          <p class="meta">{{ b.surface }} m² · {{ b.pieces }} p. · {{ b.chambres }} ch. @if (b.dpe) { · DPE {{ b.dpe }} }</p>
-          <div class="fiche-bas">
-            <span class="etat" [attr.data-etat]="b.statut">{{ libelleStatut[b.statut] }}</span>
-            <a [routerLink]="['/biens', b.id]">Ouvrir le dossier</a>
+        <article class="annonce">
+          <a class="annonce-photo" [routerLink]="['/biens', b.id]">
+            <img [src]="visuel(b.reference, b.type)" [alt]="b.titre" loading="lazy" (error)="secours($event, b.type)" />
+            <span class="badge" [attr.data-etat]="b.statut">{{ libelleStatut[b.statut] }}</span>
+            <span class="annonce-type">{{ libelleType[b.type] }}</span>
+          </a>
+          <div class="annonce-corps">
+            <div class="annonce-prix">{{ euros(b.prix) }}</div>
+            <a class="annonce-titre" [routerLink]="['/biens', b.id]">{{ b.titre }}</a>
+            <div class="annonce-lieu"><app-icone nom="pin" /> {{ b.adresse }}, {{ b.ville }}</div>
+            <div class="caracs">
+              <span><app-icone nom="surface" /> {{ b.surface }} m²</span>
+              @if (b.pieces > 0) { <span><app-icone nom="pieces" /> {{ b.pieces }} pièces</span> }
+              @if (b.chambres > 0) { <span><app-icone nom="lit" /> {{ b.chambres }} ch.</span> }
+            </div>
+            <div class="annonce-pied">
+              <div class="agent"><span class="avatar">{{ initiales(b.agentNom) }}</span><span>{{ b.agentNom }}</span></div>
+              <div class="pastilles">
+                @if (peutGerer(b)) {
+                  <a class="btn clair petit" [routerLink]="['/biens', b.id, 'modifier']" title="Modifier" aria-label="Modifier"><app-icone nom="crayon" /></a>
+                  @if (b.statut === 'BROUILLON') {
+                    <button type="button" class="btn danger petit" (click)="supprimer(b)" title="Supprimer" aria-label="Supprimer"><app-icone nom="corbeille" /></button>
+                  }
+                }
+                <a class="btn petit" [routerLink]="['/biens', b.id]">Détails</a>
+              </div>
+            </div>
           </div>
         </article>
       }
-    </div>
+    </section>
     <div class="pager">
       <button type="button" (click)="aller(-1)" [disabled]="p.page === 0">Précédent</button>
-      <span>{{ p.page + 1 }} / {{ p.totalPages || 1 }} · {{ p.totalElements }} bien(s)</span>
+      <span>Page {{ p.page + 1 }} sur {{ p.totalPages || 1 }}</span>
       <button type="button" (click)="aller(1)" [disabled]="p.page + 1 >= p.totalPages">Suivant</button>
     </div>
   }
+} @else if (chargement()) {
+  <p class="chargement">Chargement des annonces…</p>
 }

@@ -132,9 +132,8 @@ public class DashboardService {
     }
 
     private String euros(BigDecimal montant) {
-        NumberFormat format = NumberFormat.getCurrencyInstance(Locale.FRANCE);
-        format.setMaximumFractionDigits(0);
-        return format.format(montant == null ? BigDecimal.ZERO : montant);
+        NumberFormat format = NumberFormat.getIntegerInstance(Locale.FRANCE);
+        return format.format(montant == null ? BigDecimal.ZERO : montant) + " DH";
     }
 
     private String libelleOffre(StatutOffre statut) {

@@ -1,0 +1,28 @@
+flowchart LR
+  classDef acteur fill:#1b332c,color:#f6f1e8,stroke:#1b332c
+  classDef cas fill:#f7f1e7,stroke:#8d6b32,color:#241f1a
+  C([Client]):::acteur
+  A([Agent]):::acteur
+  D([Administrateur]):::acteur
+  subgraph Plateforme["Agence Horizon"]
+    direction TB
+    U1["Se connecter / se déconnecter"]:::cas
+    U2["Consulter le catalogue et filtrer"]:::cas
+    U3["Demander une visite"]:::cas
+    U4["Déposer / retirer une offre"]:::cas
+    U5["Accepter une contre-proposition"]:::cas
+    U6["Suivre ses compromis"]:::cas
+    U7["Lire ses notifications"]:::cas
+    U8["Gérer ses biens - mandat, publication"]:::cas
+    U9["Gérer les dossiers clients"]:::cas
+    U10["Confirmer et clôturer les visites"]:::cas
+    U11["Étudier, contre-proposer, accepter, refuser une offre"]:::cas
+    U12["Conduire le compromis jusqu'à la signature"]:::cas
+    U13["Consulter le journal"]:::cas
+    U14["Gérer les comptes et les rôles"]:::cas
+    U15["Désactiver un compte"]:::cas
+    U16["Consulter le tableau de bord"]:::cas
+  end
+  C --> U1 & U2 & U3 & U4 & U5 & U6 & U7 & U16
+  A --> U1 & U2 & U8 & U9 & U10 & U11 & U12 & U13 & U7 & U16
+  D --> U1 & U14 & U15 & U13 & U2 & U16

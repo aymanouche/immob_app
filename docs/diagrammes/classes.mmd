@@ -1,0 +1,74 @@
+classDiagram
+  direction LR
+  class Utilisateur {
+    +Long id
+    +String email UK
+    +String motDePasse BCrypt
+    +String prenom
+    +String nom
+    +Role role
+    +boolean actif
+    +int tokenVersion
+  }
+  class Client {
+    +Long id
+    +String email UK
+    +TypeClient type
+    +String notes
+  }
+  class Bien {
+    +Long id
+    +String reference UK
+    +String titre
+    +TypeBien type
+    +StatutBien statut
+    +BigDecimal prix
+    +BigDecimal surface
+    +String dpe
+  }
+  class Visite {
+    +Long id
+    +LocalDateTime dateHeure
+    +StatutVisite statut
+    +String compteRendu
+  }
+  class Offre {
+    +Long id
+    +BigDecimal montant
+    +BigDecimal montantContre
+    +StatutOffre statut
+    +LocalDate dateExpiration
+  }
+  class Contrat {
+    +Long id
+    +String reference UK
+    +StatutContrat statut
+    +BigDecimal prixFinal
+    +LocalDate dateSignature
+  }
+  class Journal {
+    +Long id
+    +String action
+    +String cibleType
+    +Long cibleId
+    +String detail
+    +LocalDateTime creeLe
+  }
+  class Notification {
+    +Long id
+    +TypeNotification type
+    +String titre
+    +boolean lue
+  }
+  Utilisateur "1" --> "0..*" Bien : agent responsable
+  Utilisateur "1" --> "0..1" Client : compte
+  Utilisateur "1" --> "0..*" Client : agent référent
+  Bien "1" --> "0..*" Visite
+  Bien "1" --> "0..*" Offre
+  Client "1" --> "0..*" Visite
+  Client "1" --> "0..*" Offre
+  Offre "1" --> "0..1" Contrat
+  Bien "1" --> "0..*" Contrat
+  Client "1" --> "0..*" Contrat
+  Utilisateur "1" --> "0..*" Journal : auteur
+  Utilisateur "1" --> "0..*" Notification : destinataire

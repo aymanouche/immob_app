@@ -1,15 +1,18 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { BienService } from '../core/agence.service';
 import { AuthService, messageErreur } from '../core/auth.service';
 import { Bien, Page, StatutBien, TypeBien } from '../core/models';
-import { STATUT_BIEN, TYPE_BIEN, euros } from '../core/labels';
+import { QUARTIERS, STATUT_BIEN, TYPE_BIEN, euros, initiales } from '../core/labels';
+import { photoDeSecours, visuelBien } from '../core/photos';
+import { IconeComponent } from '../core/icone.component';
+import { ToastService } from '../core/toast.service';
 
 @Component({
   selector: 'app-biens',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, IconeComponent],
   templateUrl: './biens.component.html'
 })
 export class BiensComponent implements OnInit {
@@ -22,20 +25,52 @@ export class BiensComponent implements OnInit {
   readonly libelleType = TYPE_BIEN;
   readonly libelleStatut = STATUT_BIEN;
   readonly euros = euros;
+  readonly initiales = initiales;
+  readonly visuel = visuelBien;
+  readonly secours = photoDeSecours;
+  readonly tris = [
+    { valeur: 'creeLe|desc', libelle: 'Plus récents' },
+    { valeur: 'prix|asc', libelle: 'Prix croissant' },
+    { valeur: 'prix|desc', libelle: 'Prix décroissant' },
+    { valeur: 'surface|desc', libelle: 'Plus grande surface' },
+    { valeur: 'ville|asc', libelle: 'Ville (A → Z)' }
+  ];
   pageIndex = 0;
-  tri = 'creeLe';
-  sens = 'desc';
+  ordre = 'creeLe|desc';
   readonly filtres;
 
-  constructor(private readonly fb: FormBuilder, private readonly biens: BienService, readonly auth: AuthService) {
+  constructor(
+    private readonly fb: FormBuilder,
+    private readonly biens: BienService,
+    private readonly route: ActivatedRoute,
+    private readonly toast: ToastService,
+    readonly auth: AuthService
+  ) {
     this.filtres = this.fb.nonNullable.group({
-      q: '', statut: '' as '' | StatutBien, type: '' as '' | TypeBien, ville: '', prixMin: '', prixMax: '', surfaceMin: ''
+      q: '', quartier: '', statut: '' as '' | StatutBien, type: '' as '' | TypeBien,
+      ville: '', prixMin: '', prixMax: '', surfaceMin: ''
     });
   }
 
   ngOnInit(): void {
     this.biens.villes().subscribe({ next: (v) => this.villes.set(v) });
-    this.charger();
+    this.route.queryParamMap.subscribe((params) => {
+      this.filtres.patchValue({ q: params.get('q') ?? '' });
+      this.pageIndex = 0;
+      this.charger();
+    });
+  }
+
+  quartiers(): string[] {
+    const ville = this.filtres.controls.ville.value;
+    if (ville) {
+      return QUARTIERS[ville] ?? [];
+    }
+    return [...new Set(Object.values(QUARTIERS).flat())].sort((a, b) => a.localeCompare(b, 'fr'));
+  }
+
+  peutGerer(b: Bien): boolean {
+    return this.auth.aLeRole('ADMIN') || (this.auth.aLeRole('AGENT') && b.agentId === this.auth.profil()?.id);
   }
 
   chercher(): void {
@@ -43,14 +78,9 @@ export class BiensComponent implements OnInit {
     this.charger();
   }
 
-  changerTri(champ: string): void {
-    if (this.tri === champ) {
-      this.sens = this.sens === 'asc' ? 'desc' : 'asc';
-    } else {
-      this.tri = champ;
-      this.sens = 'asc';
-    }
-    this.charger();
+  reinitialiser(): void {
+    this.filtres.reset();
+    this.chercher();
   }
 
   aller(delta: number): void {
@@ -58,10 +88,24 @@ export class BiensComponent implements OnInit {
     this.charger();
   }
 
+  supprimer(b: Bien): void {
+    if (!confirm(`Supprimer définitivement le brouillon « ${b.titre} » ?`)) {
+      return;
+    }
+    this.biens.supprimer(b.id).subscribe({
+      next: () => {
+        this.toast.montrer('Brouillon supprimé.');
+        this.charger();
+      },
+      error: (err: HttpErrorResponse) => this.erreur.set(messageErreur(err))
+    });
+  }
+
   charger(): void {
     this.chargement.set(true);
-    const f = this.filtres.getRawValue();
-    this.biens.lister({ ...f, page: this.pageIndex, taille: 8, tri: this.tri, sens: this.sens }).subscribe({
+    const { quartier, ...f } = this.filtres.getRawValue();
+    const [tri, sens] = this.ordre.split('|');
+    this.biens.lister({ ...f, q: quartier || f.q, page: this.pageIndex, taille: 8, tri, sens }).subscribe({
       next: (p) => {
         this.page.set(p);
         this.chargement.set(false);

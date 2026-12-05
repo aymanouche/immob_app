@@ -1,56 +1,79 @@
-<header class="entete">
-  <div><p class="surtitre">Négociation</p><h1>Offres</h1></div>
-  <select [(ngModel)]="statut" (change)="filtrer()">
-    <option value="">Tous les statuts</option>
-    @for (s of statuts; track s[0]) { <option [value]="s[0]">{{ s[1] }}</option> }
-  </select>
-</header>
-@if (erreur()) { <p class="alerte">{{ erreur() }}</p> }
+<div class="titre-page">
+  <div><h1>Offres</h1><p>Propositions d’achat, contre-propositions et décisions.</p></div>
+  <div class="actions">
+    <label style="display:flex;align-items:center;gap:.6rem;grid-auto-flow:column">Statut
+      <select [ngModel]="statut" (ngModelChange)="statut = $event; filtrer()" style="width:auto">
+        <option value="">Tous les statuts</option>
+        @for (s of statuts; track s[0]) { <option [value]="s[0]">{{ s[1] }}</option> }
+      </select>
+    </label>
+  </div>
+</div>
+
+@if (erreur()) { <div class="alerte">{{ erreur() }}</div> }
+
 @if (page(); as p) {
-  @if (p.contenu.length === 0) { <p class="vide">Aucune offre pour ce filtre.</p> }
-  @else {
-    <table>
-      <thead><tr><th>Bien</th><th>Client</th><th>Montant</th><th>Échéance</th><th>Statut</th><th></th></tr></thead>
-      <tbody>
-        @for (o of p.contenu; track o.id) {
-          <tr>
-            <td>{{ o.bienReference }}<br><span class="secondaire">Affiché {{ euros(o.prixAffiche) }}</span></td>
-            <td>{{ o.clientNom }}</td>
-            <td>{{ euros(o.montant) }} @if (o.montantContre) { <br><span class="secondaire">contre {{ euros(o.montantContre) }}</span> }</td>
-            <td>{{ quand(o.dateExpiration) }}</td>
-            <td><span class="etat" [attr.data-etat]="o.statut">{{ libelle[o.statut] }}</span></td>
-            <td class="actions-cell">
+  @if (p.contenu.length === 0) {
+    <div class="carte vide"><strong>Aucune offre pour ce filtre.</strong>Les offres se déposent depuis la fiche d’un bien.</div>
+  } @else {
+    <section class="cartes-liste">
+      @for (o of p.contenu; track o.id) {
+        <article class="carte">
+          <div class="ligne-carte">
+            <div>
+              <h3>{{ o.bienTitre }}</h3>
+              <p class="sous">{{ o.bienReference }} · {{ o.clientNom }}</p>
+              <p style="margin-top:.5rem"><span class="badge" [attr.data-etat]="o.statut">{{ libelle[o.statut] }}</span>
+                <small style="color:var(--discret);margin-left:.6rem">Valable jusqu’au {{ quand(o.dateExpiration) }}</small></p>
+            </div>
+            <div class="grille c2" style="gap:.8rem">
+              <div class="montants">
+                <span class="petit-label">Prix demandé</span>
+                <strong>{{ euros(o.prixAffiche) }}</strong>
+              </div>
+              <div class="montants">
+                <span class="petit-label">Offre du client</span>
+                <strong>{{ euros(o.montant) }}</strong>
+                <span class="ecart" [class.moins]="ecart(o) < 0" [class.plus]="ecart(o) >= 0">{{ ecart(o) > 0 ? '+' : '' }}{{ ecart(o) }} % du prix</span>
+              </div>
+              @if (o.montantContre) {
+                <div class="montants" style="grid-column:1 / -1">
+                  <span class="petit-label">Contre-proposition</span>
+                  <strong>{{ euros(o.montantContre) }}</strong>
+                </div>
+              }
+            </div>
+            <div class="actions" style="justify-content:flex-end">
               @if (auth.aLeRole('ADMIN', 'AGENT') && o.statut === 'SOUMISE') {
-                <button type="button" (click)="faire(offres.etudier(o.id))">Étudier</button>
+                <button type="button" class="btn clair petit" (click)="faire(offres.etudier(o.id))">Étudier</button>
               }
               @if (auth.aLeRole('ADMIN', 'AGENT') && (o.statut === 'SOUMISE' || o.statut === 'EN_ETUDE')) {
-                <button type="button" (click)="faire(offres.accepter(o.id))">Accepter</button>
+                <button type="button" class="btn sauge petit" (click)="faire(offres.accepter(o.id))"><app-icone nom="check" /> Accepter</button>
+              }
+              @if (auth.aLeRole('ADMIN', 'AGENT') && restePossible(o)) {
+                <button type="button" class="btn petit" (click)="ouverte = ouverte === o.id ? null : o.id">Contre-proposer / refuser</button>
               }
               @if (auth.aLeRole('CLIENT') && o.statut === 'CONTRE_PROPOSITION') {
-                <button type="button" (click)="faire(offres.accepterContre(o.id))">Accepter la contre-offre</button>
+                <button type="button" class="btn sauge petit" (click)="faire(offres.accepterContre(o.id))">Accepter la contre-offre</button>
               }
-              @if (auth.aLeRole('CLIENT') && (o.statut === 'SOUMISE' || o.statut === 'EN_ETUDE' || o.statut === 'CONTRE_PROPOSITION')) {
-                <button type="button" class="ghost" (click)="faire(offres.retirer(o.id, motif || 'Retirée par le client'))">Retirer</button>
+              @if (auth.aLeRole('CLIENT') && restePossible(o)) {
+                <button type="button" class="btn clair petit" (click)="faire(offres.retirer(o.id, motif || 'Retirée par le client'))">Retirer</button>
               }
-            </td>
-          </tr>
-          @if (auth.aLeRole('ADMIN', 'AGENT') && (o.statut === 'SOUMISE' || o.statut === 'EN_ETUDE' || o.statut === 'CONTRE_PROPOSITION')) {
-            <tr>
-              <td colspan="6">
-                <div class="ligne-form">
-                  <input type="number" [(ngModel)]="montant" placeholder="Contre-proposition" />
-                  <button type="button" class="ghost" (click)="faire(offres.contre(o.id, montant))">Proposer</button>
-                  <input [(ngModel)]="motif" placeholder="Motif de refus" />
-                  <button type="button" class="ghost" (click)="faire(offres.refuser(o.id, motif))">Refuser</button>
-                </div>
-                @if (o.message) { <p class="secondaire">{{ o.message }}</p> }
-                @if (o.motif) { <p class="secondaire">{{ o.motif }}</p> }
-              </td>
-            </tr>
+            </div>
+          </div>
+          @if (o.message) { <p class="note" style="margin-top:.9rem">« {{ o.message }} »</p> }
+          @if (o.motif) { <p class="note" style="margin-top:.6rem"><strong>Motif :</strong> {{ o.motif }}</p> }
+          @if (ouverte === o.id) {
+            <div class="saisie-ligne" style="flex-wrap:wrap;margin-top:1rem">
+              <input type="number" min="1" [(ngModel)]="montant" placeholder="Montant de la contre-proposition (DH)" />
+              <button type="button" class="btn petit" (click)="faire(offres.contre(o.id, montant))">Proposer</button>
+              <input [(ngModel)]="motif" placeholder="Motif du refus" />
+              <button type="button" class="btn danger petit" (click)="faire(offres.refuser(o.id, motif))">Refuser</button>
+            </div>
           }
-        }
-      </tbody>
-    </table>
+        </article>
+      }
+    </section>
     <div class="pager">
       <button type="button" (click)="pageIndex = pageIndex - 1; charger()" [disabled]="p.page === 0">Précédent</button>
       <span>{{ p.page + 1 }} / {{ p.totalPages || 1 }}</span>

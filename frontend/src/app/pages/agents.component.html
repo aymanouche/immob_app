@@ -1,0 +1,43 @@
+<div class="titre-page">
+  <div>
+    <h1>Agents</h1>
+    <p>Équipe commerciale, portefeuille et performances.</p>
+  </div>
+  <div class="actions"><a class="btn" routerLink="/utilisateurs"><app-icone nom="comptes" /> Gérer les comptes</a></div>
+</div>
+
+@if (erreur()) { <div class="alerte">{{ erreur() }}</div> }
+@if (chargement()) { <p class="chargement">Chargement de l’équipe…</p> }
+
+<section class="personnes">
+  @for (f of fiches(); track f.profil.id) {
+    <article class="carte personne">
+      <div class="personne-tete">
+        <span class="avatar grand nuit">{{ initiales(f.profil.prenom + ' ' + f.profil.nom) }}</span>
+        <div>
+          <h3>{{ f.profil.prenom }} {{ f.profil.nom }}</h3>
+          <span class="badge" [attr.data-etat]="f.profil.actif ? 'CONFIRMEE' : 'ANNULEE'">{{ f.profil.actif ? 'Compte actif' : 'Compte désactivé' }}</span>
+        </div>
+      </div>
+      <div class="coordonnees">
+        <span><app-icone nom="mail" /> {{ f.profil.email }}</span>
+        <span><app-icone nom="tel" /> {{ f.profil.telephone || 'Téléphone non renseigné' }}</span>
+      </div>
+      <div class="chiffres">
+        <div><strong>{{ f.biens }}</strong><span>Biens gérés</span></div>
+        <div><strong>{{ f.visites }}</strong><span>Visites</span></div>
+        <div><strong>{{ f.clients }}</strong><span>Clients</span></div>
+      </div>
+      <div>
+        <div class="carte-entete" style="margin-bottom:.4rem">
+          <small>Ventes signées : <strong style="color:var(--nuit)">{{ f.ventes }}</strong></small>
+          <strong style="color:var(--nuit)">{{ euros(f.chiffre) }}</strong>
+        </div>
+        <div class="barre-perf" role="img" [attr.aria-label]="'Part du meilleur chiffre : ' + f.part + ' %'"><i [style.width.%]="f.part"></i></div>
+        <p class="aide" style="margin-top:.4rem">{{ f.disponibles }} bien(s) disponible(s) · {{ f.realisees }} visite(s) réalisée(s)</p>
+      </div>
+    </article>
+  } @empty {
+    @if (!chargement()) { <div class="carte vide"><strong>Aucun agent.</strong>Créez un compte avec le rôle Agent.</div> }
+  }
+</section>

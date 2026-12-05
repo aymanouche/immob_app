@@ -1,35 +1,58 @@
-<p class="retour"><a routerLink="/biens">Retour au catalogue</a></p>
-<header class="entete"><h1>{{ titre() }}</h1></header>
-<form class="grille-form" [formGroup]="form" (ngSubmit)="envoyer()">
-  <label class="large">Titre <input formControlName="titre" /></label>
-  <label>Type
-    <select formControlName="type">
-      @for (t of types; track t[0]) { <option [value]="t[0]">{{ t[1] }}</option> }
-    </select>
+<div class="titre-page">
+  <div>
+    <a class="lien" routerLink="/biens"><app-icone nom="gauche" /> Retour aux annonces</a>
+    <h1 style="margin-top:.6rem">{{ titre() }}</h1>
+    <p>Les champs marqués d’une étoile sont obligatoires. Prix en dirhams marocains (DH).</p>
+  </div>
+</div>
+
+<form class="carte formulaire" [formGroup]="form" (ngSubmit)="envoyer()" style="max-width:920px">
+  <label>Titre de l’annonce *
+    <input formControlName="titre" placeholder="Ex. Appartement lumineux, Agdal" />
+    @if (form.controls.titre.touched && form.controls.titre.invalid) { <span class="erreur">Le titre est obligatoire (140 caractères maximum).</span> }
   </label>
-  <label>Prix (€) <input type="number" formControlName="prix" /></label>
-  <label>Surface (m²) <input type="number" formControlName="surface" /></label>
-  <label>Pièces <input type="number" formControlName="pieces" /></label>
-  <label>Chambres <input type="number" formControlName="chambres" /></label>
-  <label class="large">Adresse <input formControlName="adresse" /></label>
-  <label>Code postal <input formControlName="codePostal" maxlength="5" /></label>
-  <label>Ville <input formControlName="ville" /></label>
-  <label>DPE
-    <select formControlName="dpe">
-      <option value="">Non connu</option>
-      @for (l of ['A','B','C','D','E','F','G']; track l) { <option [value]="l">{{ l }}</option> }
-    </select>
+  <div class="trio">
+    <label>Type de bien *
+      <select formControlName="type">
+        @for (t of types; track t[0]) { <option [value]="t[0]">{{ t[1] }}</option> }
+      </select>
+    </label>
+    <label>Prix (DH) *<input type="number" min="1" formControlName="prix" /></label>
+    <label>Surface (m²) *<input type="number" min="1" formControlName="surface" /></label>
+  </div>
+  <div class="trio">
+    <label>Pièces<input type="number" min="0" formControlName="pieces" /></label>
+    <label>Chambres<input type="number" min="0" formControlName="chambres" /></label>
+    <label>Année de construction<input type="number" formControlName="anneeConstruction" /></label>
+  </div>
+  <label>Adresse *
+    <input formControlName="adresse" placeholder="Rue ou résidence, quartier" list="quartiers" />
+    <datalist id="quartiers">@for (q of quartiers(); track q) { <option [value]="q"></option> }</datalist>
   </label>
-  <label>Année <input type="number" formControlName="anneeConstruction" /></label>
+  <div class="duo">
+    <label>Ville *
+      <input formControlName="ville" list="villes" />
+      <datalist id="villes">@for (v of villes; track v) { <option [value]="v"></option> }</datalist>
+    </label>
+    <label>Code postal *
+      <input formControlName="codePostal" maxlength="5" inputmode="numeric" placeholder="30000" />
+      @if (form.controls.codePostal.touched && form.controls.codePostal.invalid) { <span class="erreur">5 chiffres, par exemple 30000.</span> }
+    </label>
+  </div>
   @if (auth.aLeRole('ADMIN')) {
     <label>Agent responsable
       <select formControlName="agentId">
-        <option [ngValue]="null">Choisir</option>
+        <option [ngValue]="null">Choisir un agent</option>
         @for (a of agents(); track a.id) { <option [ngValue]="a.id">{{ a.prenom }} {{ a.nom }}</option> }
       </select>
     </label>
   }
-  <label class="large">Description <textarea rows="6" formControlName="description"></textarea></label>
-  @if (erreur()) { <p class="alerte large">{{ erreur() }}</p> }
-  <div class="large"><button type="submit">Enregistrer</button></div>
+  <label>Description *
+    <textarea rows="6" formControlName="description" placeholder="Atouts, état du bien, environnement… (40 caractères minimum pour publier)"></textarea>
+  </label>
+  @if (erreur()) { <p class="alerte">{{ erreur() }}</p> }
+  <div class="actions">
+    <a class="btn clair" routerLink="/biens">Annuler</a>
+    <button type="submit" class="btn">Enregistrer</button>
+  </div>
 </form>

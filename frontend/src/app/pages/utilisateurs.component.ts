@@ -62,7 +62,11 @@ export class UtilisateursComponent implements OnInit {
 
   editer(u: Profil): void {
     this.edition = u.id;
-    this.form.patchValue({ ...u, motDePasse: '' });
+    this.form.patchValue({
+      ...u,
+      telephone: u.telephone ?? '',
+      motDePasse: ''
+    });
   }
 
   basculer(u: Profil): void {

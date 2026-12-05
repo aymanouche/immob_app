@@ -1,0 +1,17 @@
+stateDiagram-v2
+  direction LR
+  state "Visite" as V {
+    [*] --> DEMANDEE
+    DEMANDEE --> CONFIRMEE : l'agent confirme
+    CONFIRMEE --> REALISEE : compte rendu (créneau passé)
+    CONFIRMEE --> NON_PRESENTEE : client absent
+    DEMANDEE --> ANNULEE : motif
+    CONFIRMEE --> ANNULEE : motif
+  }
+  state "Compromis" as K {
+    [*] --> BROUILLON
+    BROUILLON --> EN_SIGNATURE : envoyer en signature
+    EN_SIGNATURE --> SIGNE : marquer signé
+    BROUILLON --> ANNULE : motif
+    EN_SIGNATURE --> ANNULE : motif
+  }

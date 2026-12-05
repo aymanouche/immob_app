@@ -1,30 +1,74 @@
-<div class="coque">
-  <header class="barre">
-    <a class="marque-barre" routerLink="/">Horizon <span>Lyon</span></a>
-    <nav>
-      <a routerLink="/" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Bureau</a>
-      <a routerLink="/biens" routerLinkActive="actif">Biens</a>
+<div class="app" [class.ouvert]="menuOuvert()">
+  <aside class="lateral">
+    <a class="marque" routerLink="/">
+      <span class="marque-sigle">H</span>
+      <span><strong>Horizon Immobilier</strong><small>Maroc</small></span>
+    </a>
+
+    <nav aria-label="Navigation principale">
+      <span class="groupe">Pilotage</span>
+      <a routerLink="/" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }"><app-icone nom="tableau" /> Tableau de bord</a>
+      <a routerLink="/biens" routerLinkActive="actif"><app-icone nom="maison" /> Biens immobiliers</a>
       @if (auth.aLeRole('ADMIN', 'AGENT')) {
-        <a routerLink="/clients" routerLinkActive="actif">Clients</a>
-      }
-      <a routerLink="/visites" routerLinkActive="actif">Visites</a>
-      <a routerLink="/offres" routerLinkActive="actif">Offres</a>
-      <a routerLink="/contrats" routerLinkActive="actif">Compromis</a>
-      @if (auth.aLeRole('ADMIN', 'AGENT')) {
-        <a routerLink="/journal" routerLinkActive="actif">Journal</a>
+        <a routerLink="/clients" routerLinkActive="actif"><app-icone nom="clients" /> Clients</a>
       }
       @if (auth.aLeRole('ADMIN')) {
-        <a routerLink="/utilisateurs" routerLinkActive="actif">Comptes</a>
+        <a routerLink="/agents" routerLinkActive="actif"><app-icone nom="agent" /> Agents</a>
       }
-      <a routerLink="/notifications" routerLinkActive="actif">Messages @if (nonLues() > 0) { <em>{{ nonLues() }}</em> }</a>
+
+      <span class="groupe">Activité</span>
+      <a routerLink="/visites" routerLinkActive="actif"><app-icone nom="calendrier" /> Visites</a>
+      <a routerLink="/offres" routerLinkActive="actif"><app-icone nom="offre" /> Offres</a>
+      <a routerLink="/contrats" routerLinkActive="actif"><app-icone nom="contrat" /> Contrats</a>
+      <a routerLink="/notifications" routerLinkActive="actif">
+        <app-icone nom="cloche" /> Notifications
+        @if (nonLues() > 0) { <span class="pastille">{{ nonLues() }}</span> }
+      </a>
+
+      @if (auth.aLeRole('ADMIN', 'AGENT')) {
+        <span class="groupe">Administration</span>
+        <a routerLink="/journal" routerLinkActive="actif"><app-icone nom="journal" /> Journal d’activité</a>
+      }
+      @if (auth.aLeRole('ADMIN')) {
+        <a routerLink="/utilisateurs" routerLinkActive="actif"><app-icone nom="comptes" /> Comptes et rôles</a>
+      }
     </nav>
-    <div class="qui">
-      <strong>{{ auth.profil()?.prenom }} {{ auth.profil()?.nom }}</strong>
-      <span>{{ roleLibelle[auth.profil()?.role || ''] }}</span>
-      <button type="button" class="lien" (click)="sortir()">Sortir</button>
+
+    <div class="lateral-pied">
+      <strong>Données de démonstration</strong>
+      Biens, prix et contacts fictifs, à des fins de présentation.
     </div>
-  </header>
-  <main>
-    <router-outlet />
-  </main>
+  </aside>
+
+  <div class="principal">
+    <header class="entete">
+      <button type="button" class="icone-bouton menu-mobile" (click)="menuOuvert.set(!menuOuvert())" aria-label="Ouvrir le menu">
+        <app-icone nom="menu" />
+      </button>
+      <div class="recherche-globale">
+        <app-icone nom="recherche" />
+        <input #champ type="search" placeholder="Rechercher un bien, un quartier, une référence…"
+               (keydown.enter)="chercher(champ.value)" aria-label="Recherche globale" />
+      </div>
+      <div class="entete-droite">
+        <a class="icone-bouton" routerLink="/notifications" aria-label="Notifications">
+          <app-icone nom="cloche" />
+          @if (nonLues() > 0) { <em>{{ nonLues() }}</em> }
+        </a>
+        <a class="profil-chip" routerLink="/profil">
+          <span class="avatar nuit">{{ initiales(nomComplet()) }}</span>
+          <div>
+            <strong>{{ nomComplet() }}</strong>
+            <small>{{ roleLibelle[auth.profil()?.role || ''] }}</small>
+          </div>
+        </a>
+        <button type="button" class="icone-bouton" (click)="sortir()" aria-label="Se déconnecter" title="Se déconnecter">
+          <app-icone nom="sortie" />
+        </button>
+      </div>
+    </header>
+    <main class="contenu">
+      <router-outlet />
+    </main>
+  </div>
 </div>

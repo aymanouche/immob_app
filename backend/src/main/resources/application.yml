@@ -2,7 +2,7 @@ spring:
   application:
     name: agence-horizon
   datasource:
-    url: jdbc:mysql://localhost:3306/agence_horizon?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=utf8&serverTimezone=Europe/Paris
+    url: jdbc:mysql://localhost:3306/agence_horizon?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=utf8&serverTimezone=Africa/Casablanca
     username: ${DB_USER:horizon}
     password: ${DB_PASSWORD:horizon}
   jpa:

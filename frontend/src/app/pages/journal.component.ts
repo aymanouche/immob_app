@@ -5,10 +5,11 @@ import { DiversService } from '../core/agence.service';
 import { messageErreur } from '../core/auth.service';
 import { LigneJournal, Page } from '../core/models';
 import { quand } from '../core/labels';
+import { IconeComponent } from '../core/icone.component';
 
 @Component({
   selector: 'app-journal',
-  imports: [FormsModule],
+  imports: [FormsModule, IconeComponent],
   templateUrl: './journal.component.html'
 })
 export class JournalComponent implements OnInit {

@@ -1,0 +1,14 @@
+stateDiagram-v2
+  direction LR
+  [*] --> SOUMISE : le client dépose (≥ 50 % du prix, échéance ≤ 90 j)
+  SOUMISE --> EN_ETUDE : l'agent étudie
+  SOUMISE --> CONTRE_PROPOSITION : l'agent contre-propose
+  EN_ETUDE --> CONTRE_PROPOSITION : l'agent contre-propose
+  CONTRE_PROPOSITION --> ACCEPTEE : le client accepte
+  SOUMISE --> ACCEPTEE : l'agent accepte
+  EN_ETUDE --> ACCEPTEE : l'agent accepte
+  SOUMISE --> REFUSEE : refus motivé / offre concurrente acceptée
+  EN_ETUDE --> REFUSEE
+  CONTRE_PROPOSITION --> REFUSEE : retrait du client
+  ACCEPTEE --> [*] : compromis brouillon créé
+  REFUSEE --> [*]

@@ -1,15 +1,17 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
+import { Observable } from 'rxjs';
 import { ContratService } from '../core/agence.service';
 import { AuthService, messageErreur } from '../core/auth.service';
 import { Contrat, Page } from '../core/models';
 import { STATUT_CONTRAT, euros, quand } from '../core/labels';
+import { IconeComponent } from '../core/icone.component';
 import { ToastService } from '../core/toast.service';
 
 @Component({
   selector: 'app-contrats',
-  imports: [FormsModule],
+  imports: [FormsModule, IconeComponent],
   templateUrl: './contrats.component.html'
 })
 export class ContratsComponent implements OnInit {
@@ -21,6 +23,7 @@ export class ContratsComponent implements OnInit {
   readonly quand = quand;
   statut = '';
   motif = '';
+  annulation: number | null = null;
   pageIndex = 0;
 
   constructor(readonly contrats: ContratService, readonly auth: AuthService, private readonly toast: ToastService) {}
@@ -34,9 +37,9 @@ export class ContratsComponent implements OnInit {
     });
   }
 
-  faire(appel: { subscribe: Function }): void {
+  faire(appel: Observable<unknown>): void {
     appel.subscribe({
-      next: () => { this.toast.montrer('Compromis mis à jour.'); this.charger(); },
+      next: () => { this.toast.montrer('Contrat mis à jour.'); this.annulation = null; this.motif = ''; this.charger(); },
       error: (err: HttpErrorResponse) => this.erreur.set(messageErreur(err))
     });
   }

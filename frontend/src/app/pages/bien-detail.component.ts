@@ -5,12 +5,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { BienService, ClientService, OffreService, VisiteService } from '../core/agence.service';
 import { AuthService, messageErreur } from '../core/auth.service';
 import { Bien, DossierClient } from '../core/models';
-import { STATUT_BIEN, TYPE_BIEN, euros, quand } from '../core/labels';
+import { STATUT_BIEN, TYPE_BIEN, euros, initiales, quand, versChampDate } from '../core/labels';
+import { photoDeSecours, visuelBien } from '../core/photos';
+import { IconeComponent } from '../core/icone.component';
 import { ToastService } from '../core/toast.service';
 
 @Component({
   selector: 'app-bien-detail',
-  imports: [RouterLink, ReactiveFormsModule, FormsModule],
+  imports: [RouterLink, ReactiveFormsModule, FormsModule, IconeComponent],
   templateUrl: './bien-detail.component.html'
 })
 export class BienDetailComponent implements OnInit {
@@ -21,6 +23,9 @@ export class BienDetailComponent implements OnInit {
   readonly libelleStatut = STATUT_BIEN;
   readonly euros = euros;
   readonly quand = quand;
+  readonly initiales = initiales;
+  readonly visuel = visuelBien;
+  readonly secours = photoDeSecours;
   readonly visiteForm;
   readonly offreForm;
 
@@ -37,13 +42,13 @@ export class BienDetailComponent implements OnInit {
   ) {
     const plusTard = new Date(Date.now() + 86400000 * 2);
     plusTard.setMinutes(0, 0, 0);
-    const local = plusTard.toISOString().slice(0, 16);
+    const local = versChampDate(plusTard, true);
     this.visiteForm = this.fb.nonNullable.group({
       dateHeure: [local, Validators.required],
       commentaire: [''],
       clientId: [null as number | null]
     });
-    const expiration = new Date(Date.now() + 86400000 * 21).toISOString().slice(0, 10);
+    const expiration = versChampDate(new Date(Date.now() + 86400000 * 21), false);
     this.offreForm = this.fb.nonNullable.group({
       montant: [0, [Validators.required, Validators.min(1)]],
       dateExpiration: [expiration, Validators.required],

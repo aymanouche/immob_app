@@ -1,62 +1,88 @@
-<header class="entete">
-  <div><p class="surtitre">Agenda</p><h1>Visites</h1></div>
-  <select [(ngModel)]="statut" (change)="filtrer()">
-    <option value="">Tous les statuts</option>
-    @for (s of statuts; track s[0]) { <option [value]="s[0]">{{ s[1] }}</option> }
-  </select>
-</header>
-@if (erreur()) { <p class="alerte">{{ erreur() }}</p> }
-@if (page(); as p) {
-  @if (p.contenu.length === 0) {
-    <p class="vide">Aucune visite pour ce filtre.</p>
-  } @else {
-    <table>
-      <thead><tr><th>Quand</th><th>Bien</th><th>Client</th><th>Statut</th><th></th></tr></thead>
-      <tbody>
-        @for (v of p.contenu; track v.id) {
-          <tr>
-            <td>{{ quand(v.dateHeure) }}</td>
-            <td>{{ v.bienReference }}<br><span class="secondaire">{{ v.bienTitre }}</span></td>
-            <td>{{ v.clientNom }}</td>
-            <td><span class="etat" [attr.data-etat]="v.statut">{{ libelle[v.statut] }}</span></td>
-            <td class="actions-cell">
-              @if (auth.aLeRole('ADMIN', 'AGENT') && v.statut === 'DEMANDEE') {
-                <button type="button" (click)="agir('confirmer', v)">Confirmer</button>
-              }
-              @if (auth.aLeRole('ADMIN', 'AGENT') && v.statut === 'CONFIRMEE') {
-                <button type="button" (click)="cible = v.id">Clôturer</button>
-              }
-              @if (v.statut === 'DEMANDEE' || v.statut === 'CONFIRMEE') {
-                <button type="button" class="ghost" (click)="cible = -v.id">Annuler</button>
-              }
-            </td>
-          </tr>
-          @if (cible === v.id) {
-            <tr><td colspan="5">
-              <div class="ligne-form">
-                <textarea rows="2" [(ngModel)]="compteRendu" placeholder="Compte rendu (10 caractères minimum)"></textarea>
-                <button type="button" (click)="agir('realiser', v)">Visite faite</button>
-                <input [(ngModel)]="motif" placeholder="Motif d'absence" />
-                <button type="button" class="ghost" (click)="agir('absence', v)">Client absent</button>
-              </div>
-              @if (v.compteRendu) { <p>{{ v.compteRendu }}</p> }
-            </td></tr>
-          }
-          @if (cible === -v.id) {
-            <tr><td colspan="5">
-              <div class="ligne-form">
-                <input [(ngModel)]="motif" placeholder="Motif d'annulation" />
-                <button type="button" (click)="agir('annuler', v)">Confirmer l'annulation</button>
-              </div>
-            </td></tr>
+<div class="titre-page">
+  <div>
+    <h1>Visites</h1>
+    <p>{{ total() }} rendez-vous enregistré(s). Les visites se demandent depuis la fiche d’un bien.</p>
+  </div>
+  <div class="actions">
+    <label style="display:flex;align-items:center;gap:.6rem;grid-auto-flow:column">Statut
+      <select [ngModel]="statut" (ngModelChange)="statut = $event; charger()" style="width:auto">
+        <option value="">Tous les statuts</option>
+        @for (s of statuts; track s[0]) { <option [value]="s[0]">{{ s[1] }}</option> }
+      </select>
+    </label>
+  </div>
+</div>
+
+@if (erreur()) { <div class="alerte">{{ erreur() }}</div> }
+
+<section class="carte">
+  <div class="cal-tete">
+    <div class="actions">
+      <button type="button" class="icone-bouton" (click)="changerMois(-1)" aria-label="Mois précédent"><app-icone nom="gauche" /></button>
+      <button type="button" class="icone-bouton" (click)="changerMois(1)" aria-label="Mois suivant"><app-icone nom="droite" /></button>
+    </div>
+    <h2>{{ titreMois() }}</h2>
+    <button type="button" class="btn clair petit" (click)="aujourdHui()">Aujourd’hui</button>
+  </div>
+  <div class="cal-grille">
+    @for (j of joursSemaine; track j) { <div class="cal-jour-nom">{{ j }}</div> }
+    @for (c of cases(); track c.date.getTime()) {
+      <div class="cal-case" [class.hors]="!c.dansLeMois" [class.aujourdhui]="c.aujourdhui">
+        @if (c.dansLeMois) { <span class="cal-num">{{ c.date.getDate() }}</span> }
+        @if (c.dansLeMois) {
+          @for (v of c.visites; track v.id) {
+            <span class="cal-rdv" [attr.data-etat]="v.statut" [title]="v.bienTitre + ' — ' + v.clientNom">{{ heure(v.dateHeure) }} {{ v.bienReference }}</span>
           }
         }
-      </tbody>
-    </table>
-    <div class="pager">
-      <button type="button" (click)="pageIndex = pageIndex - 1; charger()" [disabled]="p.page === 0">Précédent</button>
-      <span>{{ p.page + 1 }} / {{ p.totalPages || 1 }}</span>
-      <button type="button" (click)="pageIndex = pageIndex + 1; charger()" [disabled]="p.page + 1 >= p.totalPages">Suivant</button>
-    </div>
+      </div>
+    }
+  </div>
+</section>
+
+<section class="carte">
+  <div class="carte-entete"><h2>Rendez-vous de {{ titreMois() }}</h2></div>
+  @if (chargement()) {
+    <p class="chargement">Chargement…</p>
+  } @else {
+    @for (v of duMois(); track v.id) {
+      <div class="rdv">
+        <div class="rdv-date"><strong>{{ jour(v.dateHeure) }}</strong><span>{{ moisCourt(v.dateHeure) }}</span></div>
+        <div>
+          <h3>{{ v.bienTitre }}</h3>
+          <p><app-icone nom="horloge" /> {{ heure(v.dateHeure) }} · {{ v.clientNom }} · agent {{ v.agentNom }}</p>
+          <p style="margin-top:.3rem"><span class="badge" [attr.data-etat]="v.statut">{{ libelle[v.statut] }}</span></p>
+          @if (v.commentaire) { <p style="margin-top:.4rem">« {{ v.commentaire }} »</p> }
+          @if (v.compteRendu) { <p class="note" style="margin-top:.5rem"><strong>Compte rendu :</strong> {{ v.compteRendu }}</p> }
+          @if (v.motif) { <p class="note" style="margin-top:.5rem"><strong>Motif :</strong> {{ v.motif }}</p> }
+        </div>
+        <div class="rdv-actions">
+          @if (auth.aLeRole('ADMIN', 'AGENT') && v.statut === 'DEMANDEE') {
+            <button type="button" class="btn sauge petit" (click)="agir('confirmer', v)"><app-icone nom="check" /> Confirmer</button>
+          }
+          @if (auth.aLeRole('ADMIN', 'AGENT') && v.statut === 'CONFIRMEE') {
+            <button type="button" class="btn petit" (click)="cible = cible === v.id ? null : v.id">Clôturer</button>
+          }
+          @if (v.statut === 'DEMANDEE' || v.statut === 'CONFIRMEE') {
+            <button type="button" class="btn clair petit" (click)="cible = cible === -v.id ? null : -v.id">Annuler</button>
+          }
+        </div>
+        @if (cible === v.id) {
+          <div class="saisie-ligne" style="flex-wrap:wrap">
+            <textarea rows="2" [(ngModel)]="compteRendu" placeholder="Compte rendu de visite (10 caractères minimum)"></textarea>
+            <button type="button" class="btn sauge petit" (click)="agir('realiser', v)">Visite réalisée</button>
+            <input [(ngModel)]="motif" placeholder="Motif d’absence" />
+            <button type="button" class="btn clair petit" (click)="agir('absence', v)">Client absent</button>
+          </div>
+        }
+        @if (cible === -v.id) {
+          <div class="saisie-ligne">
+            <input [(ngModel)]="motif" placeholder="Motif d’annulation" />
+            <button type="button" class="btn danger petit" (click)="agir('annuler', v)">Confirmer l’annulation</button>
+          </div>
+        }
+      </div>
+    } @empty {
+      <p class="vide"><strong>Aucune visite ce mois-ci.</strong>Changez de mois ou de statut pour voir les autres rendez-vous.</p>
+    }
   }
-}
+</section>

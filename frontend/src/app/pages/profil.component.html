@@ -1,0 +1,29 @@
+<div class="titre-page"><div><h1>Mon profil</h1><p>Vos informations et vos droits dans l’application.</p></div></div>
+@if (auth.profil(); as p) {
+  <section class="profil-page">
+    <article class="carte personne">
+      <div class="personne-tete">
+        <span class="avatar grand nuit">{{ initiales(p.prenom + ' ' + p.nom) }}</span>
+        <div>
+          <h2 style="font-size:1.3rem">{{ p.prenom }} {{ p.nom }}</h2>
+          <span class="badge" data-etat="CONFIRMEE">{{ role[p.role] }}</span>
+        </div>
+      </div>
+      <div class="coordonnees">
+        <span><app-icone nom="mail" /> {{ p.email }}</span>
+        <span><app-icone nom="tel" /> {{ p.telephone || 'Téléphone non renseigné' }}</span>
+        <span><app-icone nom="calendrier" /> Compte créé le {{ quand(p.creeLe) }}</span>
+      </div>
+      <button type="button" class="btn danger" (click)="sortir()"><app-icone nom="sortie" /> Se déconnecter</button>
+    </article>
+    <article class="carte">
+      <div class="carte-entete"><h2>Ce que vous pouvez faire</h2></div>
+      <ul class="fil-simple">
+        @for (d of droits(); track d) {
+          <li style="display:flex;gap:.6rem;align-items:start"><span style="color:var(--sauge-fonce)"><app-icone nom="check" /></span> {{ d }}</li>
+        }
+      </ul>
+      <p class="note" style="margin-top:1.2rem">Ces droits sont vérifiés par le serveur à chaque requête : masquer un menu ne suffit pas, l’API refuse (403) toute action non autorisée.</p>
+    </article>
+  </section>
+}

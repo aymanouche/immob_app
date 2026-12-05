@@ -1,50 +1,73 @@
-<header class="entete"><div><p class="surtitre">Accès</p><h1>Comptes</h1></div></header>
-<div class="deux-col">
-  <section>
-    <form class="filtres" (ngSubmit)="pageIndex = 0; charger()">
-      <input [(ngModel)]="q" name="q" placeholder="Nom ou email" />
-      <select [(ngModel)]="role" name="role">
-        <option value="">Tous les rôles</option>
-        @for (r of roles; track r[0]) { <option [value]="r[0]">{{ r[1] }}</option> }
-      </select>
-      <button type="submit">Chercher</button>
+<div class="titre-page">
+  <div><h1>Comptes et rôles</h1><p>Création, modification et désactivation des accès à l’application.</p></div>
+</div>
+<div class="grille principale">
+  <section class="carte">
+    <form class="filtres" (ngSubmit)="pageIndex = 0; charger()" style="margin-bottom:1rem">
+      <label class="large">Recherche<input [(ngModel)]="q" name="q" type="search" placeholder="Nom ou e-mail" /></label>
+      <label>Rôle
+        <select [(ngModel)]="role" name="role">
+          <option value="">Tous les rôles</option>
+          @for (r of roles; track r[0]) { <option [value]="r[0]">{{ r[1] }}</option> }
+        </select>
+      </label>
+      <div class="actions"><button type="submit" class="btn">Rechercher</button></div>
     </form>
     @if (erreur()) { <p class="alerte">{{ erreur() }}</p> }
     @if (page(); as p) {
-      @if (p.contenu.length === 0) { <p class="vide">Aucun compte ne correspond.</p> }
+      @if (p.contenu.length === 0) { <p class="vide"><strong>Aucun compte ne correspond.</strong></p> }
       @else {
-        <table>
-          <thead><tr><th>Personne</th><th>Rôle</th><th>État</th><th></th></tr></thead>
-          <tbody>
-            @for (u of p.contenu; track u.id) {
-              <tr>
-                <td>{{ u.prenom }} {{ u.nom }}<br><span class="secondaire">{{ u.email }}</span></td>
-                <td>{{ libelle[u.role] }}</td>
-                <td>{{ u.actif ? 'Actif' : 'Désactivé' }}</td>
-                <td>
-                  <button type="button" class="ghost" (click)="editer(u)">Modifier</button>
-                  <button type="button" class="ghost" (click)="basculer(u)">{{ u.actif ? 'Désactiver' : 'Réactiver' }}</button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+        <div class="defile">
+          <table>
+            <thead><tr><th>Personne</th><th>Rôle</th><th>État</th><th></th></tr></thead>
+            <tbody>
+              @for (u of p.contenu; track u.id) {
+                <tr>
+                  <td>
+                    <div class="cellule-nom">
+                      <span class="avatar">{{ (u.prenom[0] || '') + (u.nom[0] || '') }}</span>
+                      <div><strong>{{ u.prenom }} {{ u.nom }}</strong><small>{{ u.email }}</small></div>
+                    </div>
+                  </td>
+                  <td>{{ libelle[u.role] }}</td>
+                  <td><span class="badge" [attr.data-etat]="u.actif ? 'CONFIRMEE' : 'ANNULEE'">{{ u.actif ? 'Actif' : 'Désactivé' }}</span></td>
+                  <td class="droite">
+                    <button type="button" class="btn clair petit" (click)="editer(u)">Modifier</button>
+                    <button type="button" class="btn petit" [class.danger]="u.actif" [class.sauge]="!u.actif" (click)="basculer(u)">{{ u.actif ? 'Désactiver' : 'Réactiver' }}</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <button type="button" (click)="pageIndex = pageIndex - 1; charger()" [disabled]="p.page === 0">Précédent</button>
+          <span>{{ p.page + 1 }} / {{ p.totalPages || 1 }} · {{ p.totalElements }} compte(s)</span>
+          <button type="button" (click)="pageIndex = pageIndex + 1; charger()" [disabled]="p.page + 1 >= p.totalPages">Suivant</button>
+        </div>
       }
     }
   </section>
-  <form class="panneau" [formGroup]="form" (ngSubmit)="enregistrer()">
+
+  <form class="carte formulaire" [formGroup]="form" (ngSubmit)="enregistrer()" style="align-self:start">
     <h2>{{ edition ? 'Modifier le compte' : 'Nouveau compte' }}</h2>
-    <label>Prénom <input formControlName="prenom" /></label>
-    <label>Nom <input formControlName="nom" /></label>
-    <label>Email <input type="email" formControlName="email" /></label>
-    <label>Téléphone <input formControlName="telephone" /></label>
+    <div class="duo">
+      <label>Prénom<input formControlName="prenom" /></label>
+      <label>Nom<input formControlName="nom" /></label>
+    </div>
+    <label>E-mail<input type="email" formControlName="email" /></label>
+    <label>Téléphone<input formControlName="telephone" placeholder="06 61 23 45 67" /></label>
     <label>Rôle
       <select formControlName="role">
         @for (r of roles; track r[0]) { <option [value]="r[0]">{{ r[1] }}</option> }
       </select>
     </label>
-    <label>Mot de passe <input type="password" formControlName="motDePasse" [placeholder]="edition ? 'Laisser vide pour conserver' : '8 caractères, lettre et chiffre'" /></label>
-    <label class="check"><input type="checkbox" formControlName="actif" /> Compte actif</label>
-    <button type="submit">Enregistrer</button>
+    <label>Mot de passe
+      <input type="password" formControlName="motDePasse" autocomplete="new-password" [placeholder]="edition ? 'Laisser vide pour conserver' : '8 caractères, lettre et chiffre'" />
+    </label>
+    <label style="display:flex;align-items:center;gap:.5rem;grid-auto-flow:column;justify-content:start;font-weight:500">
+      <input type="checkbox" formControlName="actif" style="width:auto" /> Compte actif
+    </label>
+    <div class="actions"><button type="submit" class="btn">Enregistrer</button></div>
   </form>
 </div>

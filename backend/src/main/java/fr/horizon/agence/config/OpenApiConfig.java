@@ -18,7 +18,7 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("Agence Horizon")
                         .version("1.0")
-                        .description("API de gestion des biens, visites, offres et compromis de l'agence Horizon (Lyon). "
+                        .description("API de gestion des biens, visites, offres et compromis de l'agence Horizon Immobilier Maroc. "
                                 + "Authentification JWT. Les mots de passe ne sont jamais renvoyés."))
                 .addSecurityItem(new SecurityRequirement().addList(scheme))
                 .components(new Components().addSecuritySchemes(scheme, new SecurityScheme()

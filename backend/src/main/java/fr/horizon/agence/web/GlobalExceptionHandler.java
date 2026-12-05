@@ -10,7 +10,9 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -64,6 +66,18 @@ public class GlobalExceptionHandler {
     ResponseEntity<ErreurReponse> integrite() {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErreurReponse(
                 "Opération impossible : des données liées empêchent cette modification.", Map.of()));
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    ResponseEntity<ErreurReponse> routeInconnue() {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ErreurReponse("Cette ressource n'existe pas.", Map.of()));
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    ResponseEntity<ErreurReponse> methodeInterdite() {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body(new ErreurReponse("Cette méthode HTTP n'est pas disponible ici.", Map.of()));
     }
 
     @ExceptionHandler(Exception.class)

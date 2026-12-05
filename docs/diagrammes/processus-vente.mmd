@@ -1,0 +1,12 @@
+stateDiagram-v2
+  direction LR
+  state "Bien" as B {
+    [*] --> BROUILLON
+    BROUILLON --> PUBLIE : publier (description complète)
+    PUBLIE --> SOUS_OFFRE : offre acceptée
+    SOUS_OFFRE --> COMPROMIS : envoi en signature
+    COMPROMIS --> VENDU : signature
+    COMPROMIS --> PUBLIE : annulation du compromis
+    PUBLIE --> RETIRE : retirer
+    BROUILLON --> RETIRE : retirer
+  }

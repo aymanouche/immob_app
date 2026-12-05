@@ -90,7 +90,7 @@ public class OffreService {
         }
         BigDecimal plancher = bien.getPrix().multiply(new BigDecimal("0.50")).setScale(2, RoundingMode.HALF_UP);
         if (requete.montant().compareTo(plancher) < 0) {
-            throw new MetierException("Le montant est inférieur à 50 % du prix affiché (" + plancher + " €).");
+            throw new MetierException("Le montant est inférieur à 50 % du prix affiché (" + plancher + " DH).");
         }
         if (requete.dateExpiration().isAfter(LocalDate.now().plusDays(90))) {
             throw new MetierException("L'offre ne peut pas rester ouverte plus de 90 jours.");
@@ -107,9 +107,9 @@ public class OffreService {
         offre.setStatut(StatutOffre.SOUMISE);
         offres.save(offre);
         traces.notifier(bien.getAgent(), TypeNotification.OFFRE, "Nouvelle offre",
-                client.nomComplet() + " propose " + requete.montant() + " € pour " + bien.getReference() + ".");
+                client.nomComplet() + " propose " + requete.montant() + " DH pour " + bien.getReference() + ".");
         traces.journal(courant, "DEPOT_OFFRE", "OFFRE", offre.getId(),
-                bien.getReference() + " — " + requete.montant() + " €");
+                bien.getReference() + " — " + requete.montant() + " DH");
         return OffreReponse.de(offre);
     }
 
@@ -139,9 +139,9 @@ public class OffreService {
         offre.setStatut(StatutOffre.CONTRE_PROPOSITION);
         if (offre.getClient().getCompte() != null) {
             traces.notifier(offre.getClient().getCompte(), TypeNotification.OFFRE, "Contre-proposition",
-                    "L'agence propose " + montant + " € pour " + offre.getBien().getTitre() + ".");
+                    "L'agence propose " + montant + " DH pour " + offre.getBien().getTitre() + ".");
         }
-        traces.journal(Courant.utilisateur(), "CONTRE_OFFRE", "OFFRE", offre.getId(), montant + " €");
+        traces.journal(Courant.utilisateur(), "CONTRE_OFFRE", "OFFRE", offre.getId(), montant + " DH");
         return OffreReponse.de(offre);
     }
 
@@ -244,9 +244,9 @@ public class OffreService {
                     "Votre offre sur " + bien.getTitre() + " est retenue. Le compromis " + contrat.getReference() + " est en préparation.");
         }
         traces.notifier(bien.getAgent(), TypeNotification.CONTRAT, "Compromis à préparer",
-                contrat.getReference() + " — " + bien.getReference() + " à " + prixRetenu + " €.");
+                contrat.getReference() + " — " + bien.getReference() + " à " + prixRetenu + " DH.");
         traces.journal(Courant.utilisateur(), "ACCEPTATION_OFFRE", "OFFRE", offre.getId(),
-                bien.getReference() + " retenu à " + prixRetenu + " €, contrat " + contrat.getReference());
+                bien.getReference() + " retenu à " + prixRetenu + " DH, contrat " + contrat.getReference());
         return OffreReponse.de(offre);
     }
 

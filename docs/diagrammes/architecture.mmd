@@ -1,0 +1,16 @@
+flowchart LR
+  subgraph Navigateur
+    NG["Angular 19<br/>pages · services · guards · interceptor"]
+  end
+  subgraph Backend["Spring Boot 3.4 (API REST)"]
+    F["JwtAuthFilter<br/>(401 / 403)"] --> CT["Contrôleurs REST<br/>@PreAuthorize"]
+    CT --> SV["Services<br/>règles métier · @Transactional"]
+    SV --> RP["Repositories<br/>Spring Data JPA"]
+    SV --> TR["Traces<br/>journal + notifications"]
+  end
+  DB[(MySQL 8.4)]
+  SW["Swagger UI<br/>/swagger-ui.html"]
+  NG -- "HTTP JSON + Bearer JWT" --> F
+  RP --> DB
+  TR --> DB
+  SW -.-> CT

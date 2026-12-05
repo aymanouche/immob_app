@@ -1,6 +1,6 @@
-# Agence Horizon
+# Horizon Immobilier Maroc
 
-Application métier d’une agence immobilière lyonnaise : mandats, visites, offres et compromis. Le backend est une API Spring Boot. Le frontend est une application Angular séparée.
+Application métier d’une agence immobilière marocaine (Fès, Casablanca, Rabat, Marrakech, Tanger, Meknès), prix en dirhams (DH) : mandats, visites, offres et compromis. Le backend est une API Spring Boot. Le frontend est une application Angular séparée.
 
 Le domaine retenu est l’immobilier, conformément au cahier des charges du projet intégrateur (Spring Boot, Spring MVC, Spring Data JPA, Spring Security, Angular).
 
@@ -29,7 +29,7 @@ Chaque transition est écrite dans le journal (auteur, date, action). Les person
 Prérequis : JDK 17, Maven, Node.js 20+, Docker.
 
 ```powershell
-cd C:\Users\Utilisateur\Projects\agence-horizon
+cd C:\immob_app-main
 docker compose up -d
 cd backend
 mvn spring-boot:run
@@ -38,7 +38,7 @@ mvn spring-boot:run
 Dans un second terminal :
 
 ```powershell
-cd C:\Users\Utilisateur\Projects\agence-horizon\frontend
+cd C:\immob_app-main\frontend
 npm install
 npm start
 ```
@@ -55,11 +55,15 @@ Au premier démarrage, Hibernate crée les tables et `DemoDataLoader` insère le
 
 | Email | Mot de passe | Rôle |
 | --- | --- | --- |
-| helene.caron@horizon-lyon.fr | Horizon#2026 | Administratrice |
-| camille.martin@horizon-lyon.fr | Agent#2026 | Agente |
-| julien.bernard@horizon-lyon.fr | Agent#2026 | Agent |
-| ines.dupont@horizon-lyon.fr | Client#2026 | Acheteuse |
-| marc.morel@horizon-lyon.fr | Client#2026 | Acheteur |
+| admin@horizon.ma | Horizon#2026 | Administrateur |
+| ayman@horizon.ma | Agent#2026 | Agent (Fès, Rabat) |
+| yassine@horizon.ma | Agent#2026 | Agent (Casablanca, Marrakech, Tanger, Meknès) |
+| salma@horizon.ma | Client#2026 | Cliente |
+| amine@horizon.ma | Client#2026 | Client |
+
+L’écran de connexion permet de remplir le formulaire d’un clic sur l’un de ces comptes.
+
+**Réinitialiser les données de démonstration.** `DemoDataLoader` crée chaque compte manquant, mais n’insère le reste (biens, visites, offres, contrats) que si la table des biens est vide. Pour repartir d’un jeu de données neuf et cohérent : `docker compose down -v`, puis `docker compose up -d` et relancer le backend.
 
 Les mots de passe sont stockés avec BCrypt. Ils ne sortent jamais dans les réponses JSON.
 
@@ -78,9 +82,26 @@ mvn test
 
 ## Scénarios de démonstration
 
-1. Camille confirme la visite d’Inès sur la Croix-Rousse, puis traite la contre-proposition.
-2. Inès accepte ou retire cette contre-proposition depuis Offres.
-3. Julien envoie en signature le compromis du loft Confluence, ou Hélène consulte le journal et désactive un compte.
-4. Marc suit son offre en étude sur la maison de Tassin.
+1. Ayman (agent) confirme la visite de Salma sur l’appartement de la Route Immouzer, puis traite sa contre-proposition.
+2. Salma accepte ou retire cette contre-proposition depuis Offres.
+3. Yassine envoie en signature le contrat du loft de Guéliz, à Marrakech ; Ahmed (administrateur) consulte le journal, le classement des agents et désactive un compte.
+4. Amine suit son offre en étude sur la maison de la Route de Sefrou, à Fès.
 
-Le rapport, les cas d’utilisation et le processus sont dans `docs/rapport-technique.md`.
+Côté Angular : `cd frontend` puis `npm test` (Karma, nécessite Chrome).
+
+## Documentation
+
+Le rapport technique, les cas d’utilisation, le modèle de données et les diagrammes du processus sont dans `docs/rapport-technique.md`. Les sources des diagrammes (Mermaid) sont dans `docs/diagrammes/`. GitHub les affiche directement.
+
+## Dépannage
+
+| Symptôme | Cause probable |
+| --- | --- |
+| `Communications link failure` au démarrage du backend | MySQL n’est pas prêt : `docker compose ps`, attendre l’état `healthy` |
+| Page de connexion qui répond « La requête n’a pas abouti » | Le backend n’est pas lancé sur le port 8080 |
+| Port 3306 déjà pris | Un MySQL local tourne : l’arrêter ou changer le port dans `docker-compose.yml` et dans `application.yml` |
+| `ng` introuvable | `npm install` n’a pas été fait dans `frontend` |
+
+## Photos des annonces
+
+Les annonces de démonstration HZ-2026-1001 à 1010 affichent une photo distante (Unsplash), il faut donc une connexion Internet. Toute annonce sans photo, ou dont l’image ne charge pas, affiche une illustration cohérente avec son type de bien (appartement, maison, studio, loft, local, terrain). Pour associer une vraie photo à une annonce, ajouter son URL dans `frontend/src/app/core/photos.ts`. Utiliser uniquement des images libres de droits ou dont vous détenez l’autorisation.

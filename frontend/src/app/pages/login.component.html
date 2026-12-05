@@ -1,36 +1,52 @@
 <section class="connexion">
-  <aside class="connexion-cote">
-    <p class="marque">Horizon</p>
-    <p class="enseigne">Agence immobilière · Lyon 2<sup>e</sup></p>
-    <h1>Du mandat au compromis, sans tableur à côté.</h1>
-    <p class="adresse">14 rue de la République<br>69002 Lyon<br>Mardi au samedi, 9h–19h</p>
+  <aside class="connexion-vitrine">
+    <div class="marque" style="padding:0">
+      <span class="marque-sigle">H</span>
+      <span><strong>Horizon Immobilier</strong><small>Maroc</small></span>
+    </div>
+    <div style="position:relative;z-index:1">
+      <h1>Votre projet immobilier, de Fès à Casablanca.</h1>
+      <p>Annonces, visites, offres et compromis de vente réunis dans un seul espace de travail pour l’agence et ses clients.</p>
+    </div>
+    <div class="chiffres-vitrine">
+      <div><strong>6</strong><span>villes couvertes</span></div>
+      <div><strong>3</strong><span>profils d’accès</span></div>
+      <div><strong>DH</strong><span>prix en dirhams</span></div>
+    </div>
   </aside>
-  <div class="connexion-form">
-    <h2>Connexion</h2>
-    <p class="chapeau">Utilisez le compte qui vous a été ouvert. Le rôle décide de ce que vous voyez ensuite.</p>
-    <form [formGroup]="form" (ngSubmit)="envoyer()">
-      <label>
-        Email
-        <input type="email" formControlName="email" autocomplete="username" />
-      </label>
-      <label>
-        Mot de passe
-        <input type="password" formControlName="motDePasse" autocomplete="current-password" />
-      </label>
-      @if (erreur()) {
-        <p class="alerte">{{ erreur() }}</p>
-      }
-      <button type="submit" [disabled]="enCours()">{{ enCours() ? 'Vérification…' : 'Entrer' }}</button>
-    </form>
-    <details>
-      <summary>Comptes de démonstration</summary>
-      <ul>
-        <li>helene.caron@horizon-lyon.fr · Horizon#2026 · administratrice</li>
-        <li>camille.martin@horizon-lyon.fr · Agent#2026 · agente</li>
-        <li>julien.bernard@horizon-lyon.fr · Agent#2026 · agent</li>
-        <li>ines.dupont@horizon-lyon.fr · Client#2026 · acheteuse</li>
-        <li>marc.morel@horizon-lyon.fr · Client#2026 · acheteur</li>
-      </ul>
-    </details>
+
+  <div class="connexion-formulaire">
+    <div class="connexion-boite">
+      <div>
+        <h1 style="font-size:1.6rem">Connexion</h1>
+        <p style="color:var(--discret);margin-top:.3rem">Utilisez le compte qui vous a été ouvert. Votre rôle détermine ce que vous voyez.</p>
+      </div>
+      <form class="formulaire" [formGroup]="form" (ngSubmit)="envoyer()">
+        <label>Adresse e-mail
+          <input type="email" formControlName="email" autocomplete="username" placeholder="nom@horizon.ma" />
+          @if (form.controls.email.touched && form.controls.email.invalid) { <span class="erreur">Saisissez une adresse e-mail valide.</span> }
+        </label>
+        <label>Mot de passe
+          <input [type]="voirMotDePasse() ? 'text' : 'password'" formControlName="motDePasse" autocomplete="current-password" />
+        </label>
+        <label style="display:flex;align-items:center;gap:.5rem;font-weight:500;grid-auto-flow:column;justify-content:start">
+          <input type="checkbox" style="width:auto" (change)="voirMotDePasse.set(!voirMotDePasse())" /> Afficher le mot de passe
+        </label>
+        @if (erreur()) { <p class="alerte">{{ erreur() }}</p> }
+        <button type="submit" class="btn plein" [disabled]="enCours()">{{ enCours() ? 'Vérification…' : 'Se connecter' }}</button>
+      </form>
+
+      <div>
+        <p class="aide" style="margin-bottom:.5rem">Comptes de démonstration, cliquez pour remplir le formulaire :</p>
+        <div class="comptes-demo">
+          @for (c of comptes; track c.email) {
+            <button type="button" class="compte-demo" (click)="remplir(c)">
+              <span><strong>{{ c.nom }}</strong><small>{{ c.email }}</small></span>
+              <span class="badge" [attr.data-etat]="c.etat">{{ c.role }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
   </div>
 </section>

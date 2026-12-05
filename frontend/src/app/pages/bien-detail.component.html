@@ -1,71 +1,96 @@
-<p class="retour"><a routerLink="/biens">Catalogue</a></p>
-@if (erreur()) { <p class="alerte">{{ erreur() }}</p> }
+<div class="titre-page">
+  <a class="lien" routerLink="/biens"><app-icone nom="gauche" /> Retour aux annonces</a>
+</div>
+@if (erreur()) { <div class="alerte">{{ erreur() }}</div> }
+
 @if (bien(); as b) {
-  <header class="entete">
-    <div>
-      <p class="surtitre">{{ b.reference }} · {{ libelleType[b.type] }}</p>
-      <h1>{{ b.titre }}</h1>
-      <p class="chapeau">{{ b.adresse }}, {{ b.codePostal }} {{ b.ville }}</p>
+  <section class="fiche-hero">
+    <div class="fiche-photo">
+      <img [src]="visuel(b.reference, b.type)" [alt]="b.titre" (error)="secours($event, b.type)" />
     </div>
-    <div class="actions">
-      <span class="etat" [attr.data-etat]="b.statut">{{ libelleStatut[b.statut] }}</span>
-      @if (peutGerer() && b.statut !== 'VENDU' && b.statut !== 'COMPROMIS') {
-        <a class="bouton ghost" [routerLink]="['/biens', b.id, 'modifier']">Modifier</a>
+    <article class="carte" style="display:grid;gap:1rem;align-content:start">
+      <div class="actions" style="justify-content:space-between">
+        <span class="badge" [attr.data-etat]="b.statut">{{ libelleStatut[b.statut] }}</span>
+        <small style="color:var(--discret)">{{ b.reference }}</small>
+      </div>
+      <div>
+        <p class="fiche-prix">{{ euros(b.prix) }}</p>
+        <h1 style="font-size:1.3rem;margin-top:.3rem">{{ b.titre }}</h1>
+        <p class="annonce-lieu" style="margin-top:.4rem"><app-icone nom="pin" /> {{ b.adresse }}, {{ b.codePostal }} {{ b.ville }}</p>
+      </div>
+      <dl class="kv" style="margin:0">
+        <div><dt>Type</dt><dd>{{ libelleType[b.type] }}</dd></div>
+        <div><dt>Surface</dt><dd>{{ b.surface }} m²</dd></div>
+        <div><dt>Pièces</dt><dd>{{ b.pieces }}</dd></div>
+        <div><dt>Chambres</dt><dd>{{ b.chambres }}</dd></div>
+        <div><dt>Construction</dt><dd>{{ b.anneeConstruction || 'Non renseignée' }}</dd></div>
+        <div><dt>Mis en ligne</dt><dd>{{ quand(b.creeLe) }}</dd></div>
+      </dl>
+      <div class="note" style="display:flex;align-items:center;gap:.7rem">
+        <span class="avatar">{{ initiales(b.agentNom) }}</span>
+        <span><strong style="color:var(--nuit)">{{ b.agentNom }}</strong><br />Agent responsable de ce bien</span>
+      </div>
+      @if (peutGerer()) {
+        <div class="actions">
+          @if (b.statut !== 'VENDU' && b.statut !== 'COMPROMIS') {
+            <a class="btn clair" [routerLink]="['/biens', b.id, 'modifier']"><app-icone nom="crayon" /> Modifier</a>
+          }
+          @if (b.statut === 'BROUILLON') {
+            <button type="button" class="btn sauge" (click)="publier()"><app-icone nom="check" /> Publier</button>
+            <button type="button" class="btn danger" (click)="supprimer()"><app-icone nom="corbeille" /> Supprimer</button>
+          }
+          @if (b.statut === 'PUBLIE' || b.statut === 'BROUILLON') {
+            <button type="button" class="btn clair" (click)="retirer()">Retirer du catalogue</button>
+          }
+        </div>
       }
-      @if (peutGerer() && b.statut === 'BROUILLON') {
-        <button type="button" (click)="publier()">Publier</button>
-        <button type="button" class="ghost" (click)="supprimer()">Supprimer</button>
-      }
-      @if (peutGerer() && (b.statut === 'PUBLIE' || b.statut === 'BROUILLON')) {
-        <button type="button" class="ghost" (click)="retirer()">Retirer</button>
-      }
-    </div>
-  </header>
-  <section class="fiche-detail">
-    <p class="prix">{{ euros(b.prix) }}</p>
-    <ul class="faits">
-      <li>{{ b.surface }} m²</li>
-      <li>{{ b.pieces }} pièces</li>
-      <li>{{ b.chambres }} chambres</li>
-      <li>DPE {{ b.dpe || '—' }}</li>
-      <li>{{ b.anneeConstruction || 'année inconnue' }}</li>
-      <li>Suivi par {{ b.agentNom }}</li>
-    </ul>
-    <p class="texte">{{ b.description }}</p>
+    </article>
   </section>
 
-  @if (b.statut === 'PUBLIE' || b.statut === 'SOUS_OFFRE') {
-    <section class="panneau">
-      <h2>Demander une visite</h2>
-      <form class="ligne-form" [formGroup]="visiteForm" (ngSubmit)="demanderVisite()">
-        @if (auth.aLeRole('ADMIN', 'AGENT')) {
-          <select formControlName="clientId">
-            <option [ngValue]="null">Client</option>
-            @for (c of clients(); track c.id) { <option [ngValue]="c.id">{{ c.prenom }} {{ c.nom }}</option> }
-          </select>
-        }
-        <input type="datetime-local" formControlName="dateHeure" />
-        <input formControlName="commentaire" placeholder="Précision" />
-        <button type="submit">{{ auth.aLeRole('CLIENT') ? 'Demander' : 'Planifier' }}</button>
-      </form>
-    </section>
-  }
+  <section class="carte">
+    <h2 style="margin-bottom:.6rem">Description</h2>
+    <p style="max-width:75ch;color:var(--texte)">{{ b.description }}</p>
+  </section>
+
   @if (b.statut === 'PUBLIE') {
-    <section class="panneau">
-      <h2>Déposer une offre</h2>
-      <p class="chapeau">Le montant doit atteindre au moins la moitié du prix affiché. Une offre reste ouverte 90 jours au plus.</p>
-      <form class="ligne-form" [formGroup]="offreForm" (ngSubmit)="deposerOffre()">
-        @if (auth.aLeRole('ADMIN', 'AGENT')) {
-          <select formControlName="clientId">
-            <option [ngValue]="null">Client</option>
-            @for (c of clients(); track c.id) { <option [ngValue]="c.id">{{ c.prenom }} {{ c.nom }}</option> }
-          </select>
-        }
-        <input type="number" formControlName="montant" placeholder="Montant" />
-        <input type="date" formControlName="dateExpiration" />
-        <input formControlName="message" placeholder="Message" />
-        <button type="submit">Transmettre</button>
-      </form>
+    <section class="grille c2">
+      <article class="carte">
+        <h2>Demander une visite</h2>
+        <p class="aide" style="margin:.2rem 0 1rem">L’agent confirmera le créneau.</p>
+        <form class="formulaire" [formGroup]="visiteForm" (ngSubmit)="demanderVisite()">
+          @if (auth.aLeRole('ADMIN', 'AGENT')) {
+            <label>Client
+              <select formControlName="clientId">
+                <option [ngValue]="null">Choisir un client</option>
+                @for (c of clients(); track c.id) { <option [ngValue]="c.id">{{ c.prenom }} {{ c.nom }}</option> }
+              </select>
+            </label>
+          }
+          <label>Date et heure<input type="datetime-local" formControlName="dateHeure" /></label>
+          <label>Précision (facultatif)<input formControlName="commentaire" placeholder="Ex. disponible en fin de matinée" /></label>
+          <div class="actions"><button type="submit" class="btn">{{ auth.aLeRole('CLIENT') ? 'Demander la visite' : 'Planifier la visite' }}</button></div>
+        </form>
+      </article>
+      <article class="carte">
+        <h2>Déposer une offre</h2>
+        <p class="aide" style="margin:.2rem 0 1rem">Au moins la moitié du prix affiché ; l’offre reste ouverte 90 jours au plus.</p>
+        <form class="formulaire" [formGroup]="offreForm" (ngSubmit)="deposerOffre()">
+          @if (auth.aLeRole('ADMIN', 'AGENT')) {
+            <label>Client
+              <select formControlName="clientId">
+                <option [ngValue]="null">Choisir un client</option>
+                @for (c of clients(); track c.id) { <option [ngValue]="c.id">{{ c.prenom }} {{ c.nom }}</option> }
+              </select>
+            </label>
+          }
+          <div class="duo">
+            <label>Montant proposé (DH)<input type="number" min="1" formControlName="montant" /></label>
+            <label>Valable jusqu’au<input type="date" formControlName="dateExpiration" /></label>
+          </div>
+          <label>Message (facultatif)<input formControlName="message" placeholder="Financement, délais…" /></label>
+          <div class="actions"><button type="submit" class="btn sauge">Transmettre l’offre</button></div>
+        </form>
+      </article>
     </section>
   }
 }
